@@ -41,9 +41,9 @@ O Globalpac-Suporte serve só para receber o atendimento. Ele não conecta a out
 
 ## Para a equipe
 
-Cliente Windows do [RustDesk](https://github.com/rustdesk/rustdesk) 1.5.0 com a marca Globalpac. O rodapé diz **Desenvolvido por Globalpac**. A licença do cliente é a [AGPL-3.0](https://github.com/rustdesk/rustdesk/blob/1.5.0/LICENCE).
+Cliente Windows do [RustDesk](https://github.com/rustdesk/rustdesk) 1.5.3 com a marca Globalpac. O rodapé diz **Desenvolvido por Globalpac**. A licença do cliente é a [AGPL-3.0](https://github.com/rustdesk/rustdesk/blob/1.5.3/LICENCE).
 
-Este repositório não copia o código do RustDesk. O GitHub Actions baixa a tag `1.5.0`, aplica `brand/apply.ps1` e compila o `.exe`.
+Este repositório não copia o código do RustDesk. O GitHub Actions baixa a tag `1.5.3`, aplica `brand/apply.ps1` e compila o `.exe`.
 
 O que a marca muda:
 
@@ -100,9 +100,9 @@ A agenda (Address Book) e o login de conta continuam desligados neste cliente. N
 
 O fluxo [Cliente Windows Globalpac](https://github.com/Globalpac/Globalpac-Remote/actions/workflows/windows.yml) corre em cada push na `main` e também pode ser disparado à mão. Quando os `.exe` ficam prontos, o fluxo [Publicar release](https://github.com/Globalpac/Globalpac-Remote/actions/workflows/release.yml) publica a versão.
 
-Não existe arquivo `VERSION` neste repositório. A versão (hoje `1.5.6`) está na variável de ambiente `VERSION`, **duplicada** em `.github/workflows/windows.yml` e `.github/workflows/release.yml`. Para lançar uma versão nova, suba o valor **nos dois arquivos** (eles precisam ficar iguais), faça push na `main`, espere o `windows.yml` terminar e o `release.yml` publica sozinho via `workflow_run` (somente quando a corrida da `main` conclui com sucesso). Também é possível disparar o `release.yml` à mão, passando o `run_id` da corrida do `windows.yml` que gerou os `.exe`.
+Não existe arquivo `VERSION` neste repositório. A versão (hoje `1.5.7`) está na variável de ambiente `VERSION`, **duplicada** em `.github/workflows/windows.yml` e `.github/workflows/release.yml`. Para lançar uma versão nova, suba o valor **nos dois arquivos** (eles precisam ficar iguais), faça push na `main`, espere o `windows.yml` terminar e o `release.yml` publica sozinho via `workflow_run` (somente quando a corrida da `main` conclui com sucesso). Também é possível disparar o `release.yml` à mão, passando o `run_id` da corrida do `windows.yml` que gerou os `.exe`.
 
-O histórico de versões está no [`CHANGELOG.md`](CHANGELOG.md). A licença do binário e o código correspondente do RustDesk 1.5.0 estão no [`NOTICE.md`](NOTICE.md) (AGPL-3.0).
+O histórico de versões está no [`CHANGELOG.md`](CHANGELOG.md). A 1.5.7 sobe a base para o RustDesk 1.5.3. A licença do binário e o código correspondente do RustDesk 1.5.3 estão no [`NOTICE.md`](NOTICE.md) (AGPL-3.0).
 
 Para atualizar a base do RustDesk: altere `RUSTDESK_REF` em `windows.yml` e em `upstream.yml`, e confira se `brand/apply.ps1` ainda aplica todos os patches (cada substituição exige exatamente uma ocorrência). O README, o `NOTICE.md` e o corpo da release citam a tag da base; atualize esses textos junto. O fluxo [Aviso RustDesk oficial](https://github.com/Globalpac/Globalpac-Remote/actions/workflows/upstream.yml) compara a release de `rustdesk/rustdesk` com `RUSTDESK_REF`. Se a oficial for maior, abre uma issue. Não altera a base nem compila.
 
