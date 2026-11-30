@@ -53,4 +53,5 @@ jobs:
 
       - name: Conferir que nenhuma senha foi embutida
         working-directory: rustdesk
-        run: grep -q 'pub const INSTALL_PASSWORD_HASH: &str = "";' src/globalpac_auth.rs
+        run: |
+          grep -q 'pub const INSTALL_PASSWORD_HASH: &str = "";' src/globalpac_auth.rs
