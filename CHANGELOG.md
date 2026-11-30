@@ -2,6 +2,10 @@
 
 Versão do cliente Globalpac (a base do RustDesk continua na tag indicada no `NOTICE.md` e em `RUSTDESK_REF`). A versão publicada está em `env.VERSION` nos workflows `windows.yml` e `release.yml`, não num arquivo `VERSION`.
 
+## 1.5.8
+
+Globalpac-Acesso ([#17](https://github.com/Globalpac/Globalpac-Remote/issues/17)): a instalação (silenciosa e pela tela) exige a senha de administrador, conferida contra um hash Argon2id que vem do secret `GLOBALPAC_INSTALL_PASSWORD_HASH`. Cada máquina gera uma senha de conexão aleatória e única. A senha de conexão só muda com a senha de admin (`disable-change-permanent-password=Y`). O Suporte e o cliente completo não mudam.
+
 ## 1.5.6
 
 Acrescenta o artefato **Globalpac-Acesso** (acesso não assistido, senha permanente definida na instalação). Convive com o Suporte e com o cliente completo no mesmo PC.
