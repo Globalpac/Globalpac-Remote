@@ -3,7 +3,7 @@ name: Cliente Linux Globalpac
 on:
   workflow_dispatch:
   push:
-    branches: [main, feat/linux-appimage-issue-7]
+    branches: [main]
 
 env:
   RUSTDESK_REF: "1.5.3"
