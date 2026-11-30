@@ -5,13 +5,16 @@ O **Globalpac-Suporte** é o programa de acesso remoto da Globalpac para o atend
 ## Como baixar e usar
 
 > **Importante!**
-> Funciona em computadores com **Windows 10 ou superior**.
-> Em servidores, funciona no **Windows Server 2019 ou superior**.
+> No Windows, funciona em computadores com **Windows 10 ou superior**.
+> Em servidores Windows, funciona no **Windows Server 2019 ou superior**.
+> No Linux (x86_64), use o AppImage. Pode ser preciso ter FUSE (`libfuse2` no Ubuntu/Debian).
 
-Há duas formas. Use uma delas:
+Há estas formas. Use uma delas:
 
 - **[Baixar o instalador](https://github.com/Globalpac/Globalpac-Remote/releases/latest/download/Globalpac-Suporte-Setup.exe)** (`Globalpac-Suporte-Setup.exe`): fica instalado no computador.
 - **[Baixar a versão portátil](https://github.com/Globalpac/Globalpac-Remote/releases/latest/download/Globalpac-Suporte-Portatil.exe)** (`Globalpac-Suporte-Portatil.exe`): roda sem instalar. É só abrir.
+
+- **[Baixar o AppImage para Linux](https://github.com/Globalpac/Globalpac-Remote/releases/latest/download/Globalpac-Suporte.AppImage)** (`Globalpac-Suporte.AppImage`, também publicado como `Globalpac-Suporte-{versão}-x86_64.AppImage`): roda no Linux sem instalar. Torne o arquivo executável (`chmod +x Globalpac-Suporte.AppImage`) e abra. O nome do arquivo ativa o modo Suporte (ID e senha de uso único).
 
 Não use o arquivo que se chama só `Globalpac-...exe`: esse é o cliente da equipe.
 
@@ -98,13 +101,13 @@ A agenda (Address Book) e o login de conta continuam desligados neste cliente. N
 
 ## Compilar
 
-O fluxo [Cliente Windows Globalpac](https://github.com/Globalpac/Globalpac-Remote/actions/workflows/windows.yml) corre em cada push na `main` e também pode ser disparado à mão. Quando os `.exe` ficam prontos, o fluxo [Publicar release](https://github.com/Globalpac/Globalpac-Remote/actions/workflows/release.yml) publica a versão.
+O fluxo [Cliente Windows Globalpac](https://github.com/Globalpac/Globalpac-Remote/actions/workflows/windows.yml) corre em cada push na `main` e também pode ser disparado à mão. O fluxo [Cliente Linux Globalpac](https://github.com/Globalpac/Globalpac-Remote/actions/workflows/linux.yml) gera o AppImage x86_64 do Globalpac-Suporte (`.deb` intermediário + AppImage). Quando os artefatos ficam prontos, o fluxo [Publicar release](https://github.com/Globalpac/Globalpac-Remote/actions/workflows/release.yml) publica a versão. O job Linux anexa o AppImage à mesma tag, sem reescrever o texto da release do Windows.
 
-Não existe arquivo `VERSION` neste repositório. A versão (hoje `1.5.7`) está na variável de ambiente `VERSION`, **duplicada** em `.github/workflows/windows.yml` e `.github/workflows/release.yml`. Para lançar uma versão nova, suba o valor **nos dois arquivos** (eles precisam ficar iguais), faça push na `main`, espere o `windows.yml` terminar e o `release.yml` publica sozinho via `workflow_run` (somente quando a corrida da `main` conclui com sucesso). Também é possível disparar o `release.yml` à mão, passando o `run_id` da corrida do `windows.yml` que gerou os `.exe`.
+Não existe arquivo `VERSION` neste repositório. A versão (hoje `1.5.7`) está na variável de ambiente `VERSION`, **duplicada** em `.github/workflows/windows.yml`, `.github/workflows/linux.yml` e `.github/workflows/release.yml`. Para lançar uma versão nova, suba o valor **nos três arquivos** (eles precisam ficar iguais), faça push na `main`, espere o `windows.yml` (e, no Linux, o `linux.yml`) terminar e o `release.yml` publica sozinho via `workflow_run` (somente quando a corrida da `main` conclui com sucesso). Também é possível disparar o `release.yml` à mão, passando o `run_id` da corrida e o `platform` (`windows` ou `linux`).
 
 O histórico de versões está no [`CHANGELOG.md`](CHANGELOG.md). A 1.5.7 sobe a base para o RustDesk 1.5.3. A licença do binário e o código correspondente do RustDesk 1.5.3 estão no [`NOTICE.md`](NOTICE.md) (AGPL-3.0).
 
-Para atualizar a base do RustDesk: altere `RUSTDESK_REF` em `windows.yml` e em `upstream.yml`, e confira se `brand/apply.ps1` ainda aplica todos os patches (cada substituição exige exatamente uma ocorrência). O README, o `NOTICE.md` e o corpo da release citam a tag da base; atualize esses textos junto. O fluxo [Aviso RustDesk oficial](https://github.com/Globalpac/Globalpac-Remote/actions/workflows/upstream.yml) compara a release de `rustdesk/rustdesk` com `RUSTDESK_REF`. Se a oficial for maior, abre uma issue. Não altera a base nem compila.
+Para atualizar a base do RustDesk: altere `RUSTDESK_REF` em `windows.yml`, `linux.yml` e `upstream.yml`, e confira se `brand/apply.ps1` ainda aplica todos os patches (cada substituição exige exatamente uma ocorrência). O README, o `NOTICE.md` e o corpo da release citam a tag da base; atualize esses textos junto. O fluxo [Aviso RustDesk oficial](https://github.com/Globalpac/Globalpac-Remote/actions/workflows/upstream.yml) compara a release de `rustdesk/rustdesk` com `RUSTDESK_REF`. Se a oficial for maior, abre uma issue. Não altera a base nem compila.
 
 O que `brand/apply.ps1` altera no código baixado do RustDesk:
 
@@ -121,6 +124,7 @@ O pacote interno continua a chamar-se `rustdesk.exe`. Na instalação ele é ren
 Este cliente RustDesk não tem login de usuário. O SSO do Hermes não se aplica.
 
 Artefatos:
+
 
 - `Globalpac-Suporte-{versão}-x86_64.exe` é o do cliente externo, instalável. Abre o ID e a senha de uso único, no estilo QuickSupport. Não deixa ligar a outros computadores.
 - `Globalpac-Suporte-Portatil-{versão}-x86_64.exe` é o mesmo Suporte sem instalação: só roda.
