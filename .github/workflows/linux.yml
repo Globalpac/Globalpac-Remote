@@ -30,8 +30,8 @@ jobs:
 
       - name: Install prerequisites
         run: |
-          sudo apt-get update -y
-          sudo apt-get install -y \
+          sudo apt-get update -y -o Acquire::Retries=5 -o Acquire::http::Timeout=30
+          sudo apt-get install -y -o Acquire::Retries=5 -o Acquire::http::Timeout=30 \
             clang \
             cmake \
             curl \
@@ -107,8 +107,8 @@ jobs:
           sudo rm -rf /opt/ghc
           sudo rm -rf /usr/local/lib/android
           sudo rm -rf /usr/share/dotnet
-          sudo apt-get update -y
-          sudo apt-get install -y nasm qemu-user-static
+          sudo apt-get update -y -o Acquire::Retries=5 -o Acquire::http::Timeout=30
+          sudo apt-get install -y -o Acquire::Retries=5 -o Acquire::http::Timeout=30 nasm qemu-user-static
 
       - name: Checkout marca Globalpac
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -172,7 +172,7 @@ jobs:
         working-directory: rustdesk
         shell: bash
         run: |
-          sudo apt install -y libva-dev && apt show libva-dev
+          sudo apt install -y -o Acquire::Retries=5 -o Acquire::http::Timeout=30 libva-dev && apt show libva-dev
           if ! $VCPKG_ROOT/vcpkg \
             install \
             --triplet x64-linux \
@@ -202,9 +202,24 @@ jobs:
             --volume "/opt/artifacts:/opt/artifacts"
           shell: /bin/bash
           install: |
-            apt-get update -y
-            echo -e "installing deps"
-            apt-get install -y \
+            # O archive/security.ubuntu.com do 18.04 cai ou fica lento a partir do runner
+            # (run 46650063978: timeout de conexao no apt-get update e "Connection failed"
+            # num .deb do security no meio do install). Retries, timeouts e mirror alternativo.
+            cat > /etc/apt/apt.conf.d/80-globalpac-retries <<'APTCONF'
+            Acquire::Retries "5";
+            Acquire::http::Timeout "30";
+            Acquire::https::Timeout "30";
+            APTCONF
+            cp /etc/apt/sources.list /etc/apt/sources.list.orig
+            apt_update() {
+              # O apt 1.6 do 18.04 sai com 0 mesmo sem baixar o indice; Err/W: Failed contam como falha.
+              apt-get update -y > /tmp/apt-update.log 2>&1
+              apt_rc=$?
+              cat /tmp/apt-update.log
+              [ "$apt_rc" -eq 0 ] && ! grep -qE '^(Err:|W: Failed to fetch|E: )' /tmp/apt-update.log
+            }
+            apt_install() {
+              apt-get install -y \
                build-essential \
                clang \
                cmake \
@@ -235,6 +250,30 @@ jobs:
                wget \
                xz-utils \
                libssl-dev
+            }
+            apt_ok=0
+            for attempt in 1 2 3 4 5 6; do
+              case "$attempt" in
+                1|2) mirror="" ;;
+                3|4) mirror="http://azure.archive.ubuntu.com/ubuntu" ;;
+                *) mirror="http://mirrors.edge.kernel.org/ubuntu" ;;
+              esac
+              if [ -z "$mirror" ]; then
+                cp /etc/apt/sources.list.orig /etc/apt/sources.list
+              else
+                sed -E "s#http://(archive|security)\.ubuntu\.com/ubuntu/?#${mirror}/#g" /etc/apt/sources.list.orig > /etc/apt/sources.list
+              fi
+              echo "apt: tentativa ${attempt} (${mirror:-mirror padrao})"
+              if apt_update && apt_install; then
+                apt_ok=1
+                break
+              fi
+              sleep $((attempt * 15))
+            done
+            if [ "$apt_ok" -ne 1 ]; then
+              echo "apt falhou em todas as tentativas"
+              exit 1
+            fi
             apt-get remove -y libopus-dev || true
             ls -l ./
             tree -L 3 /opt/artifacts/vcpkg/installed
@@ -312,8 +351,8 @@ jobs:
         working-directory: rustdesk
         shell: bash
         run: |
-          sudo apt-get update -y
-          sudo apt-get install -y libarchive-tools libfuse2
+          sudo apt-get update -y -o Acquire::Retries=5 -o Acquire::http::Timeout=30
+          sudo apt-get install -y -o Acquire::Retries=5 -o Acquire::http::Timeout=30 libarchive-tools libfuse2
           sudo pip3 install "setuptools_scm<10"
           sudo pip3 install git+https://github.com/rustdesk-org/appimage-builder.git
           pushd appimage
