@@ -1,0 +1,57 @@
+name: Testes da marca
+
+# Roda em PR e à mão. Não gera artefato e não dispara o release.yml
+# (que só escuta "Cliente Windows Globalpac" e "Cliente Linux Globalpac").
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RUSTDESK_REF: "1.5.3"
+  RUST_VERSION: "1.75"
+  VERSION: "0.0.0-teste"
+
+jobs:
+  testes:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout marca Globalpac
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          path: brand-repo
+
+      - name: Checkout RustDesk
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          repository: rustdesk/rustdesk
+          ref: ${{ env.RUSTDESK_REF }}
+          submodules: recursive
+          path: rustdesk
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - name: Testes da senha de admin (cargo test)
+        working-directory: brand-repo/brand/rust
+        run: cargo test --locked
+
+      - name: Aplicar a marca no RustDesk (confere as âncoras)
+        shell: pwsh
+        working-directory: rustdesk
+        run: ../brand-repo/brand/apply.ps1 -BrandDir ../brand-repo/brand
+
+      - name: Conferir o Cargo.lock com --locked (argon2 sem re-resolver nada)
+        working-directory: rustdesk
+        run: |
+          grep -A1 '^name = "argon2"' Cargo.lock
+          cargo metadata --locked --format-version 1 > /dev/null
+
+      - name: Conferir que nenhuma senha foi embutida
+        working-directory: rustdesk
+        run: |
+          grep -q 'pub const INSTALL_PASSWORD_HASH: &str = "";' src/globalpac_auth.rs

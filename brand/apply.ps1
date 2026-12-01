@@ -21,6 +21,22 @@ function Replace-Once {
     [System.IO.File]::WriteAllText($Path, $updated, $utf8)
 }
 
+function Replace-Regex-Once {
+    param(
+        [string]$Path,
+        [string]$Pattern,
+        [string]$Replacement
+    )
+    $text = [System.IO.File]::ReadAllText($Path)
+    $count = ([regex]::Matches($text, $Pattern)).Count
+    if ($count -ne 1) {
+        throw "Esperava 1 ocorrencia em ${Path}, achei ${count}: ${Pattern}"
+    }
+    $updated = [regex]::Replace($text, $Pattern, $Replacement, 1)
+    $utf8 = New-Object System.Text.UTF8Encoding $false
+    [System.IO.File]::WriteAllText($Path, $updated, $utf8)
+}
+
 $root = (Get-Location).Path
 $brand = (Resolve-Path $BrandDir).Path
 
@@ -242,36 +258,166 @@ pub fn globalpac_apply_incoming() {
     );
 }
 
-pub fn globalpac_password_arg(args: &[String]) -> Option<String> {
-    let mut i = 0;
-    while i < args.len() {
-        if args[i] == "--password" && i + 1 < args.len() {
-            let value = args[i + 1].clone();
-            if !value.is_empty() && !value.starts_with('-') {
-                return Some(value);
-            }
-        }
-        i += 1;
-    }
-    None
+// Senha de admin do Acesso (#17). Nenhuma senha vai para log ou saida.
+pub static GLOBALPAC_ADMIN_DENIED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+// --admin-password VALOR ou a variavel GLOBALPAC_ADMIN_PASSWORD (preferida: nao fica na linha de comando).
+fn globalpac_admin_password_input(args: &[String]) -> Option<String> {
+    crate::globalpac_auth::admin_password_from_args(args).or_else(|| {
+        std::env::var("GLOBALPAC_ADMIN_PASSWORD")
+            .ok()
+            .filter(|value| !value.is_empty())
+    })
 }
 
-// Depois do --silent-install do Acesso, grava a senha passada em --password. Nao registra o valor.
+fn globalpac_check_admin(password: Option<String>, context: &str) -> bool {
+    if let Err(err) =
+        crate::globalpac_auth::check_hash(crate::globalpac_auth::INSTALL_PASSWORD_HASH)
+    {
+        hbb_common::log::error!(
+            "Globalpac Acesso: build sem hash valido da senha de admin ({err:?}); {context} recusado"
+        );
+        return false;
+    }
+    let ok = password
+        .as_deref()
+        .map(crate::globalpac_auth::verify_admin_password)
+        .unwrap_or(false);
+    if !ok {
+        hbb_common::log::warn!(
+            "Globalpac Acesso: senha de admin ausente ou incorreta; {context} recusado"
+        );
+    }
+    ok
+}
+
+// Inicio do install_me: vale para o --silent-install e para a tela de instalacao.
+// Tira o marcador da senha das opcoes e, no Acesso, recusa se a senha de admin nao conferir.
+pub fn globalpac_acesso_install_gate(options: &str) -> ResultType<String> {
+    let (rest, from_options) = crate::globalpac_auth::take_options_token(options);
+    if !globalpac_is_acesso() {
+        return Ok(rest);
+    }
+    let args: Vec<String> = std::env::args().collect();
+    let password = from_options.or_else(|| globalpac_admin_password_input(&args));
+    if !globalpac_check_admin(password, "instalacao") {
+        GLOBALPAC_ADMIN_DENIED.store(true, std::sync::atomic::Ordering::SeqCst);
+        bail!("Senha de administrador incorreta. Instalacao recusada.");
+    }
+    Ok(rest)
+}
+
+// A tela de instalacao confere a senha antes de chamar o install_me.
+pub fn globalpac_main_get_common(key: &str) -> Option<String> {
+    let hex = key.strip_prefix(crate::globalpac_auth::CHECK_KEY)?;
+    let password = crate::globalpac_auth::hex_decode(hex);
+    Some((globalpac_is_acesso() && globalpac_check_admin(password, "conferencia na tela")).to_string())
+}
+
+fn globalpac_set_permanent_password_authorized(admin: &str, password: &str) -> ResultType<()> {
+    let value = crate::globalpac_auth::wrap_ipc_password(admin, password);
+    if crate::ipc::set_permanent_password_with_ack(value)? {
+        Ok(())
+    } else {
+        bail!("o servico recusou a troca da senha")
+    }
+}
+
+// No servidor (IPC): uma troca da senha permanente pode vir com a senha de admin.
+// None = recusar. Some((senha, autorizado)).
+pub fn globalpac_unwrap_permanent_password(value: String) -> Option<(String, bool)> {
+    use crate::globalpac_auth::IpcPassword;
+    match crate::globalpac_auth::unwrap_ipc_password(&value) {
+        IpcPassword::Plain(value) => Some((value, false)),
+        IpcPassword::WithAdmin {
+            admin,
+            new_password,
+        } => {
+            if globalpac_is_acesso()
+                && globalpac_check_admin(Some(admin), "troca da senha de conexao")
+            {
+                Some((new_password, true))
+            } else {
+                None
+            }
+        }
+        IpcPassword::Malformed => None,
+    }
+}
+
+// Depois do --silent-install do Acesso. A senha de admin ja foi conferida no install_me.
+// Saida: 0 ok, 1 falha na instalacao, 3 senha de admin incorreta, 4 falha ao gravar a senha da TI.
 pub fn globalpac_acesso_after_silent_install(args: &[String], res: &ResultType<()>) {
     if !globalpac_is_acesso() {
         return;
     }
-    if res.is_err() {
-        return;
+    if let Err(err) = res {
+        println!("Falha na instalacao: {err}");
+        let denied = GLOBALPAC_ADMIN_DENIED.load(std::sync::atomic::Ordering::SeqCst);
+        std::process::exit(if denied { 3 } else { 1 });
     }
-    if let Some(password) = globalpac_password_arg(args) {
-        match crate::ipc::set_permanent_password(password) {
-            Ok(()) => println!("Senha permanente definida."),
-            Err(err) => println!("Falha ao gravar a senha permanente: {err}"),
+    if let Some(password) = crate::globalpac_auth::password_from_args(args) {
+        let admin = globalpac_admin_password_input(args).unwrap_or_default();
+        match globalpac_set_permanent_password_authorized(&admin, &password) {
+            Ok(()) => println!("Instalacao concluida. Senha de conexao definida pela TI."),
+            Err(err) => {
+                println!("Instalacao concluida, mas falhou ao gravar a senha de conexao: {err}");
+                std::process::exit(4);
+            }
         }
     } else {
-        println!("Instalacao concluida. Defina a senha permanente como administrador:");
-        println!("  RustDesk-Globalpac-Acesso.exe --password \"SUA-SENHA\"");
+        println!("Instalacao concluida. O servico gera uma senha de conexao aleatoria para esta maquina (nao exibida).");
+    }
+}
+
+// --password no Acesso: so com a senha de admin. Saida: 0 ok, 1 uso, 3 senha de admin incorreta, 4 falha.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+pub fn globalpac_acesso_cli_password(args: &[String]) {
+    #[cfg(windows)]
+    let elevated =
+        crate::platform::is_elevated(None).unwrap_or_default() || crate::platform::is_root();
+    #[cfg(not(windows))]
+    let elevated = crate::platform::is_root();
+    if !crate::platform::is_installed() || !elevated {
+        println!("Instalacao e privilegios de administrador sao necessarios.");
+        std::process::exit(1);
+    }
+    let Some(password) = args
+        .get(1)
+        .filter(|value| !value.is_empty() && !value.starts_with('-'))
+        .cloned()
+    else {
+        println!("Uso: RustDesk-Globalpac-Acesso.exe --password NOVA-SENHA (senha de admin em GLOBALPAC_ADMIN_PASSWORD ou --admin-password)");
+        std::process::exit(1);
+    };
+    let admin = globalpac_admin_password_input(args);
+    if !globalpac_check_admin(admin.clone(), "troca da senha de conexao") {
+        println!("Senha de administrador incorreta. Troca recusada.");
+        std::process::exit(3);
+    }
+    match globalpac_set_permanent_password_authorized(&admin.unwrap_or_default(), &password) {
+        Ok(()) => println!("Senha de conexao trocada."),
+        Err(err) => {
+            println!("Falha ao trocar a senha de conexao: {err}");
+            std::process::exit(4);
+        }
+    }
+}
+
+// No --server do Acesso: se a maquina ainda nao tem senha permanente, gera uma aleatoria e unica.
+pub fn globalpac_acesso_ensure_connection_password() {
+    if !globalpac_is_acesso() || config::Config::has_permanent_password() {
+        return;
+    }
+    let password = crate::globalpac_auth::generate_connection_password(|buf| {
+        use hbb_common::rand::RngCore;
+        hbb_common::rand::rngs::OsRng.fill_bytes(buf)
+    });
+    if config::Config::set_permanent_password(&password) {
+        hbb_common::log::info!("Globalpac Acesso: senha de conexao aleatoria gerada para esta maquina");
+    } else {
+        hbb_common::log::error!("Globalpac Acesso: falha ao gravar a senha de conexao aleatoria");
     }
 }
 
@@ -285,6 +431,11 @@ pub fn globalpac_apply_acesso() {
             "use-permanent-password".to_owned(),
         );
     }
+    // A senha permanente so muda pelo fluxo com a senha de admin (#17).
+    config::BUILTIN_SETTINGS.write().unwrap().insert(
+        "disable-change-permanent-password".to_owned(),
+        "Y".to_owned(),
+    );
     config::Config::set_option("approve-mode".to_owned(), "password".to_owned());
     config::Config::set_option(
         "verification-method".to_owned(),
@@ -444,5 +595,160 @@ Replace-Once -Path $flutterCommon -Old "launchUrl(Uri.parse('https://rustdesk.co
 $loginDialog = Join-Root "flutter\lib\common\widgets\login.dart"
 Replace-Once -Path $loginDialog -Old "Future<bool?> loginDialog() {" -New "Future<bool?> loginDialog() { return Future.value(null); }`n`nFuture<bool?> loginDialogUnusedGlobalpac() {"
 Replace-Once -Path $flutterCommon -Old 'translate("powered_by_me"),' -New '"Desenvolvido por Globalpac",'
+
+# --- Senha de admin do Acesso (#17) ---
+# A logica pura fica em brand/rust/src/globalpac_auth.rs (testada com cargo test no CI).
+$authDst = Join-Root "src\globalpac_auth.rs"
+Copy-Item (Join-Path $brand "rust\src\globalpac_auth.rs") $authDst -Force
+Replace-Once -Path (Join-Root "src\lib.rs") -Old "pub mod common;" -New "pub mod common;`npub mod globalpac_auth;"
+Replace-Once -Path (Join-Root "Cargo.toml") -Old 'sha2 = "0.10"' -New ('sha2 = "0.10"' + "`n" + 'argon2 = { version = "=0.5.3", default-features = false, features = ["alloc", "password-hash"] }')
+
+# O build usa cargo --locked: acrescenta o argon2 ao Cargo.lock sem re-resolver as outras dependencias.
+# base64ct, cpufeatures, digest, rand_core 0.6.4 e subtle ja estao no Cargo.lock do RustDesk 1.5.3.
+# Se subir o RUSTDESK_REF, o workflow "Testes da marca" confere com cargo metadata --locked.
+$argonLockPackages = [ordered]@{
+    "argon2" = @'
+[[package]]
+name = "argon2"
+version = "0.5.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3c3610892ee6e0cbce8ae2700349fcf8f98adb0dbfbee85aec3c9179d29cc072"
+dependencies = [
+ "base64ct",
+ "blake2",
+ "cpufeatures",
+ "password-hash",
+]
+'@
+    "blake2" = @'
+[[package]]
+name = "blake2"
+version = "0.10.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "46502ad458c9a52b69d4d4d32775c788b7a1b85e8bc9d482d92250fc0e3f8efe"
+dependencies = [
+ "digest",
+]
+'@
+    "password-hash" = @'
+[[package]]
+name = "password-hash"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "346f04948ba92c43e8469c1ee6736c7563d71012b17d40745260fe106aac2166"
+dependencies = [
+ "base64ct",
+ "rand_core 0.6.4",
+ "subtle",
+]
+'@
+}
+$argonLockPath = Join-Root "Cargo.lock"
+$argonLockRaw = [System.IO.File]::ReadAllText($argonLockPath)
+$argonLockNewline = if ($argonLockRaw.Contains("`r`n")) { "`r`n" } else { "`n" }
+$argonLock = $argonLockRaw.Replace("`r`n", "`n")
+foreach ($dep in @("base64ct", "cpufeatures", "digest", "subtle")) {
+    if (([regex]::Matches($argonLock, "(?m)^name = `"$([regex]::Escape($dep))`"$")).Count -ne 1) {
+        throw "Esperava 1 pacote $dep no Cargo.lock para o argon2"
+    }
+}
+if (-not $argonLock.Contains("`nname = `"rand_core`"`nversion = `"0.6.4`"`n")) {
+    throw "Esperava rand_core 0.6.4 no Cargo.lock para o argon2"
+}
+foreach ($name in $argonLockPackages.Keys) {
+    if ($argonLock.Contains("`nname = `"$name`"`n")) {
+        throw "O Cargo.lock ja tem o pacote $name"
+    }
+    $block = $argonLockPackages[$name].Replace("`r`n", "`n").TrimEnd() + "`n`n"
+    $next = [regex]::Matches($argonLock, '(?m)^\[\[package\]\]\nname = "([^"]+)"') |
+        Where-Object { [string]::CompareOrdinal($_.Groups[1].Value, $name) -gt 0 } |
+        Select-Object -First 1
+    if ($null -eq $next) {
+        throw "Sem ponto de insercao para $name no Cargo.lock"
+    }
+    $argonLock = $argonLock.Insert($next.Index, $block)
+}
+$rustdeskDeps = [regex]::Match($argonLock, '(?s)\[\[package\]\]\nname = "rustdesk"\nversion = "[^"]+"\ndependencies = \[\n(.*?)\]')
+if (-not $rustdeskDeps.Success) {
+    throw "Pacote rustdesk sem dependencias no Cargo.lock"
+}
+$depStart = $rustdeskDeps.Groups[1].Index
+$depAfter = [regex]::Matches($rustdeskDeps.Groups[1].Value, '(?m)^ "([^" ]+)[^"]*",$') |
+    Where-Object { [string]::CompareOrdinal($_.Groups[1].Value, "argon2") -gt 0 } |
+    Select-Object -First 1
+if ($null -eq $depAfter) {
+    throw "Sem ponto de insercao do argon2 nas dependencias do rustdesk"
+}
+$argonLock = $argonLock.Insert($depStart + $depAfter.Index, " `"argon2`",`n")
+$utf8 = New-Object System.Text.UTF8Encoding $false
+[System.IO.File]::WriteAllText($argonLockPath, $argonLock.Replace("`n", $argonLockNewline), $utf8)
+
+# So o hash Argon2id entra no build, vindo do secret. A senha em texto nunca passa por aqui.
+$installHash = "$env:GLOBALPAC_INSTALL_PASSWORD_HASH".Trim()
+if ($installHash) {
+    $hashMatch = [regex]::Match($installHash, '^\$argon2id\$v=19\$m=(\d+),t=(\d+),p=(\d+)\$[A-Za-z0-9+/]{11,}\$[A-Za-z0-9+/]{16,}$')
+    if (-not $hashMatch.Success) {
+        throw "GLOBALPAC_INSTALL_PASSWORD_HASH nao e um hash PHC Argon2id v19"
+    }
+    if ([int64]$hashMatch.Groups[1].Value -lt 65536 -or [int64]$hashMatch.Groups[2].Value -lt 3) {
+        throw "GLOBALPAC_INSTALL_PASSWORD_HASH com parametros fracos (minimo m=65536, t=3)"
+    }
+    Replace-Once -Path $authDst -Old 'pub const INSTALL_PASSWORD_HASH: &str = "";' -New ('pub const INSTALL_PASSWORD_HASH: &str = "' + $installHash + '";')
+    Write-Host "Hash da senha de admin do Acesso embutido (valor omitido)."
+} elseif ($env:GLOBALPAC_REQUIRE_INSTALL_HASH -eq "1") {
+    throw "Secret GLOBALPAC_INSTALL_PASSWORD_HASH ausente: este build exige a senha de admin do Acesso"
+} else {
+    Write-Warning "GLOBALPAC_INSTALL_PASSWORD_HASH ausente: o Acesso deste build recusa toda instalacao."
+}
+
+# install_me: confere a senha de admin no Acesso (silent e tela) e tira o marcador das opcoes.
+Replace-Once -Path $windows -Old 'pub fn install_me(options: &str, path: String, silent: bool, debug: bool) -> ResultType<()> {' -New ("pub fn install_me(options: &str, path: String, silent: bool, debug: bool) -> ResultType<()> {`n    let globalpac_options = crate::common::globalpac_acesso_install_gate(options)?;`n    let options = globalpac_options.as_str();")
+
+# --password no Acesso so com a senha de admin.
+Replace-Once -Path (Join-Root "src\core_main.rs") -Old '} else if args[0] == "--password" {' -New ("} else if args[0] == `"--password`" && crate::common::globalpac_is_acesso() {`n            crate::common::globalpac_acesso_cli_password(&args);`n            return None;`n        } else if args[0] == `"--password`" {")
+
+# --server do Acesso gera a senha de conexao aleatoria quando a maquina ainda nao tem.
+Replace-Once -Path (Join-Root "src\core_main.rs") -Old '} else if args[0] == "--server" {' -New ("} else if args[0] == `"--server`" {`n            crate::common::globalpac_acesso_ensure_connection_password();")
+
+# IPC: no Acesso a senha permanente so muda com a senha de admin conferida pelo servidor.
+Replace-Regex-Once -Path (Join-Root "src\ipc.rs") `
+    -Pattern '(\} else if name == "permanent-password" \{\r?\n)([ \t]*)if Config::is_disable_change_permanent_password\(\) \{' `
+    -Replacement ('$1$2let globalpac_password = crate::common::globalpac_unwrap_permanent_password(value);' + "`n" + '$2let globalpac_authorized = globalpac_password.as_ref().map(|p| p.1).unwrap_or(false);' + "`n" + '$2let value = globalpac_password.as_ref().map(|p| p.0.clone()).unwrap_or_default();' + "`n" + '$2if globalpac_password.is_none() || (Config::is_disable_change_permanent_password() && !globalpac_authorized) {')
+
+# Conferencia da senha pela tela de instalacao (sem gravar nada).
+Replace-Once -Path (Join-Root "src\flutter_ffi.rs") -Old 'pub fn main_get_common(key: String) -> String {' -New ("pub fn main_get_common(key: String) -> String {`n    if let Some(globalpac) = crate::common::globalpac_main_get_common(&key) {`n        return globalpac;`n    }")
+
+# Tela de instalacao do Acesso: campo da senha de admin.
+$installPage = Join-Root "flutter\lib\desktop\pages\install_page.dart"
+Replace-Once -Path $installPage -Old 'class _InstallPageBody extends StatefulWidget {' -New ("String _globalpacHex(String value) =>`n    utf8.encode(value).map((b) => b.toRadixString(16).padLeft(2, '0')).join();`n`nclass _InstallPageBody extends StatefulWidget {")
+Replace-Once -Path $installPage -Old 'final RxBool printer = false.obs;' -New ("final RxBool printer = false.obs;`n  final TextEditingController globalpacAdmin = TextEditingController();`n  final bool globalpacAcesso = bind.mainGetAppNameSync().contains('Acesso');")
+$adminField = @'
+if (globalpacAcesso)
+                TextField(
+                  controller: globalpacAdmin,
+                  obscureText: true,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    labelText: 'Senha de administrador Globalpac',
+                    helperText: 'Obrigatória para instalar o Globalpac Acesso',
+                  ),
+                ).marginOnly(bottom: 2 * em),
+              Option(startmenu, label: 'Create start menu shortcuts')
+'@
+Replace-Once -Path $installPage -Old "Option(startmenu, label: 'Create start menu shortcuts')" -New ($adminField.Replace("`r`n", "`n").TrimEnd())
+Replace-Once -Path $installPage -Old "if (printer.value) args += ' printer';" -New ("if (printer.value) args += ' printer';`n      if (globalpacAcesso) args += ' globalpac-admin=`${_globalpacHex(globalpacAdmin.text)}';")
+$adminCheck = @'
+final installPath = controller.text;
+    if (globalpacAcesso) {
+      final ok = await bind.mainGetCommon(
+          key: 'globalpac-check-admin=${_globalpacHex(globalpacAdmin.text)}');
+      if (ok != 'true') {
+        showToast('Senha de administrador incorreta. Instalação recusada.');
+        return;
+      }
+    }
+'@
+Replace-Once -Path $installPage -Old 'final installPath = controller.text;' -New ($adminCheck.Replace("`r`n", "`n").TrimEnd())
+
 
 Write-Host "Marca Globalpac aplicada em $root"
