@@ -4,6 +4,11 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    # Só README, docs e os assets do README não geram build nem republicam a release.
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "assets/readme/**"
 
 env:
   RUSTDESK_REF: "1.5.3"

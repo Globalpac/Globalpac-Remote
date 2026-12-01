@@ -1,0 +1,33 @@
+{
+  "nome": "Globalpac Remote",
+  "versao": "1.5.9",
+  "logo": "../../brand/logo.svg",
+  "saida": ".",
+  "botoes": [
+    {
+      "id": "suporte-windows",
+      "rotulo": "Baixar para Windows",
+      "detalhe": "Suporte · instalador .exe",
+      "icone": "windows",
+      "primario": true
+    },
+    {
+      "id": "suporte-portatil",
+      "rotulo": "Versão portátil",
+      "detalhe": "Windows · sem instalar",
+      "icone": "windows"
+    },
+    {
+      "id": "suporte-linux",
+      "rotulo": "Linux",
+      "detalhe": "AppImage · x86_64",
+      "icone": "linux"
+    },
+    {
+      "id": "acesso-windows",
+      "rotulo": "Acesso (TI)",
+      "detalhe": "Windows · senha de admin",
+      "icone": "download"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 68" width="360" height="68" role="img" aria-label="Baixar para Windows (Suporte · instalador .exe)">
+<title>Baixar para Windows (Suporte · instalador .exe)</title>
+<defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f81f7"/><stop offset="1" stop-color="#1558d6"/></linearGradient></defs>
+<rect x="1" y="1" width="358" height="66" rx="14" fill="url(#p)" stroke="#0b4fc2" stroke-width="2"/>
+<g transform="translate(24 19) scale(1.25)"><path fill="#fff" d="M3 5.5 11 4.4v7H3zM12 4.3 21 3v8.4h-9zM3 12.6h8v7L3 18.5zM12 12.6h9V21l-9-1.3z"/></g>
+<text x="68" y="31" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="700" fill="#fff">Baixar para Windows</text>
+<text x="68" y="50" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" fill="#dbe8ff">Suporte · instalador .exe</text>
+</svg>
