@@ -69,7 +69,8 @@ O acesso não assistido só deve ser instalado com o consentimento informado de 
 - o programa fica instalado como serviço do Windows e inicia com a máquina;
 - o TI da Globalpac pode ver e usar a tela sem alguém estar na frente do computador e sem um clique de aceite;
 - o acesso usa uma senha permanente própria da máquina (aleatória ou definida pelo TI com a senha de administrador), não a senha de uso único do Suporte;
-- para encerrar esse tipo de acesso, é preciso desinstalar o Globalpac-Acesso (fechar a janela não encerra o serviço).
+- para encerrar esse tipo de acesso, é preciso desinstalar o Globalpac-Acesso, e a desinstalação exige a senha de administrador da TI (fechar a janela não encerra o serviço);
+- a pessoa não consegue remover nem parar o programa sozinha.
 
 Sem esse aceite, use apenas o Globalpac-Suporte, que exige passar o ID e a senha temporária e deixar o programa aberto durante o atendimento.
 
@@ -104,6 +105,24 @@ Remove-Item Env:GLOBALPAC_ADMIN_PASSWORD
 
 A senha de conexão não pode ser trocada pela tela do Acesso (`disable-change-permanent-password=Y`) nem pelo `--password` sem a senha de admin. Nenhuma das duas senhas deve ser commitada, colada em issue ou gravada no binário.
 
+### Desinstalar e parar o serviço (senha de administrador)
+
+Desde a 1.5.9, o Acesso só desinstala com a senha de administrador Globalpac:
+
+- `--uninstall`, o atalho "Uninstall" e a entrada "Desinstalar" do Windows pedem a senha. Se ela não vier por `GLOBALPAC_ADMIN_PASSWORD` ou `--admin-password`, abre um console que pede a senha sem mostrar o que se digita. Senha errada mostra o aviso, fica registrada no log local (sem o valor) e sai com código `3`, sem remover nada.
+- O "Parar serviço" some da tela e da bandeja (`hide-stop-service=Y`), e o serviço ignora pedidos de parada vindos da tela ou do IPC. A tela de configurações fica desligada (`disable-settings=Y`).
+- Na subida, o serviço reaplica a DACL (`sc sdset`): só SYSTEM e Administradores param, mudam ou apagam o serviço; usuários comuns só consultam o estado.
+
+Desinstalação silenciosa pela TI, como administrador:
+
+```powershell
+$env:GLOBALPAC_ADMIN_PASSWORD = Read-Host "Senha de admin Globalpac"
+& "C:\Program Files\RustDesk-Globalpac-Acesso\RustDesk-Globalpac-Acesso.exe" --uninstall
+Remove-Item Env:GLOBALPAC_ADMIN_PASSWORD
+```
+
+Limite: um administrador do Windows sempre consegue remover o programa (matar o processo como SYSTEM, `sc delete`, apagar arquivos). A proteção vale contra o usuário comum; para valer de verdade, as máquinas precisam de usuários sem admin local. O termo de ciência deve dizer que a pessoa não consegue remover o programa sozinha.
+
 #### Como gerar o hash (TI)
 
 Gere o hash Argon2id numa máquina de confiança, com parâmetros fortes (mínimo `m=65536`, `t=3`; o build recusa menos que isso), e salve só o resultado no secret `GLOBALPAC_INSTALL_PASSWORD_HASH` do repositório. Exemplo com o `argon2` da linha de comando (pacote `argon2` no Linux/WSL):
@@ -126,7 +145,7 @@ A agenda (Address Book) e o login de conta continuam desligados neste cliente. N
 
 O fluxo [Cliente Windows Globalpac](https://github.com/Globalpac/Globalpac-Remote/actions/workflows/windows.yml) corre em cada push na `main` e também pode ser disparado à mão. O fluxo [Cliente Linux Globalpac](https://github.com/Globalpac/Globalpac-Remote/actions/workflows/linux.yml) gera o AppImage x86_64 do Globalpac-Suporte (`.deb` intermediário + AppImage). Quando os artefatos ficam prontos, o fluxo [Publicar release](https://github.com/Globalpac/Globalpac-Remote/actions/workflows/release.yml) publica a versão. O job Linux anexa o AppImage à mesma tag, sem reescrever o texto da release do Windows.
 
-Não existe arquivo `VERSION` neste repositório. A versão (hoje `1.5.8`) está na variável de ambiente `VERSION`, **duplicada** em `.github/workflows/windows.yml`, `.github/workflows/linux.yml` e `.github/workflows/release.yml`. Para lançar uma versão nova, suba o valor **nos três arquivos** (eles precisam ficar iguais), faça push na `main`, espere o `windows.yml` (e, no Linux, o `linux.yml`) terminar e o `release.yml` publica sozinho via `workflow_run` (somente quando a corrida da `main` conclui com sucesso). Também é possível disparar o `release.yml` à mão, passando o `run_id` da corrida e o `platform` (`windows` ou `linux`).
+Não existe arquivo `VERSION` neste repositório. A versão (hoje `1.5.9`) está na variável de ambiente `VERSION`, **duplicada** em `.github/workflows/windows.yml`, `.github/workflows/linux.yml` e `.github/workflows/release.yml`. Para lançar uma versão nova, suba o valor **nos três arquivos** (eles precisam ficar iguais), faça push na `main`, espere o `windows.yml` (e, no Linux, o `linux.yml`) terminar e o `release.yml` publica sozinho via `workflow_run` (somente quando a corrida da `main` conclui com sucesso). Também é possível disparar o `release.yml` à mão, passando o `run_id` da corrida e o `platform` (`windows` ou `linux`).
 
 O histórico de versões está no [`CHANGELOG.md`](CHANGELOG.md). A 1.5.7 sobe a base para o RustDesk 1.5.3. A licença do binário e o código correspondente do RustDesk 1.5.3 estão no [`NOTICE.md`](NOTICE.md) (AGPL-3.0).
 

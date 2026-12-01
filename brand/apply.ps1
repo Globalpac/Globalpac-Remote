@@ -421,6 +421,140 @@ pub fn globalpac_acesso_ensure_connection_password() {
     }
 }
 
+// --- #18: desinstalar e parar o servico so com a senha de admin ---
+
+// Pede a senha num console, sem eco, quando ela nao veio por argumento ou variavel.
+#[cfg(windows)]
+fn globalpac_prompt_admin_password() -> Option<String> {
+    use std::io::Write;
+    use std::os::windows::io::AsRawHandle;
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn AllocConsole() -> i32;
+        fn GetConsoleMode(handle: *mut std::ffi::c_void, mode: *mut u32) -> i32;
+        fn SetConsoleMode(handle: *mut std::ffi::c_void, mode: u32) -> i32;
+        fn ReadConsoleW(
+            handle: *mut std::ffi::c_void,
+            buffer: *mut u16,
+            to_read: u32,
+            read: *mut u32,
+            control: *mut std::ffi::c_void,
+        ) -> i32;
+    }
+    unsafe {
+        AllocConsole();
+    }
+    let conin = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open("CONIN$")
+        .ok()?;
+    let mut conout = std::fs::OpenOptions::new().write(true).open("CONOUT$").ok();
+    if let Some(out) = conout.as_mut() {
+        let _ = write!(out, "Senha de administrador Globalpac para desinstalar: ");
+        let _ = out.flush();
+    }
+    let handle = conin.as_raw_handle() as *mut std::ffi::c_void;
+    let mut buffer = vec![0u16; 1024];
+    let mut read = 0u32;
+    let ok = unsafe {
+        let mut mode = 0u32;
+        let has_mode = GetConsoleMode(handle, &mut mode) != 0;
+        if has_mode {
+            // Sem eco (ENABLE_ECHO_INPUT = 0x0004).
+            SetConsoleMode(handle, mode & !0x0004);
+        }
+        let result = ReadConsoleW(
+            handle,
+            buffer.as_mut_ptr(),
+            buffer.len() as u32,
+            &mut read,
+            std::ptr::null_mut(),
+        );
+        if has_mode {
+            SetConsoleMode(handle, mode);
+        }
+        result != 0
+    };
+    if let Some(out) = conout.as_mut() {
+        let _ = writeln!(out);
+    }
+    let read = (read as usize).min(buffer.len());
+    let value = String::from_utf16_lossy(&buffer[..read])
+        .trim_end_matches(&['\r', '\n'][..])
+        .to_owned();
+    buffer.iter_mut().for_each(|c| *c = 0);
+    if ok && !value.is_empty() {
+        Some(value)
+    } else {
+        None
+    }
+}
+
+// --uninstall (atalho, "Desinstalar" do Windows e linha de comando) no Acesso.
+#[cfg(windows)]
+pub fn globalpac_acesso_uninstall_allowed(args: &[String]) -> bool {
+    if !globalpac_is_acesso() {
+        return true;
+    }
+    let password = globalpac_admin_password_input(args).or_else(globalpac_prompt_admin_password);
+    if globalpac_check_admin(password, "desinstalacao") {
+        return true;
+    }
+    println!("Senha de administrador incorreta. Desinstalacao recusada.");
+    crate::platform::windows::message_box("Senha de administrador incorreta. Desinstalação recusada.");
+    false
+}
+
+// "Parar servico" pela tela ou bandeja fica bloqueado no Acesso.
+pub fn globalpac_acesso_blocks_stop_service(key: &str, value: &str) -> bool {
+    if key == "stop-service" && value == "Y" && globalpac_is_acesso() {
+        hbb_common::log::warn!("Globalpac Acesso: parar o servico pela tela esta bloqueado");
+        return true;
+    }
+    false
+}
+
+// No servidor (IPC): o Acesso ignora pedidos de stop-service vindos de outros processos.
+pub fn globalpac_filter_options(
+    mut options: std::collections::HashMap<String, String>,
+) -> std::collections::HashMap<String, String> {
+    if globalpac_is_acesso() {
+        let current = config::Config::get_option("stop-service");
+        if options.get("stop-service").map(|v| v.as_str()) == Some("Y") && current != "Y" {
+            hbb_common::log::warn!("Globalpac Acesso: stop-service via IPC ignorado");
+            options.insert("stop-service".to_owned(), current);
+        }
+    }
+    options
+}
+
+// Deixa explicita a DACL do servico: so SYSTEM e Administradores param, mudam ou apagam.
+// Usuarios comuns e interativos so consultam o estado.
+#[cfg(windows)]
+pub fn globalpac_acesso_harden_service() {
+    use std::os::windows::process::CommandExt;
+    if !globalpac_is_acesso() {
+        return;
+    }
+    let name = crate::get_app_name();
+    let sddl = "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)(A;;CCLCSWLOCRRC;;;AU)";
+    match std::process::Command::new("sc.exe")
+        .args(["sdset", name.as_str(), sddl])
+        .creation_flags(0x0800_0000)
+        .output()
+    {
+        Ok(out) if out.status.success() => {
+            hbb_common::log::info!("Globalpac Acesso: DACL do servico aplicada")
+        }
+        Ok(out) => hbb_common::log::warn!(
+            "Globalpac Acesso: sc sdset falhou ({:?})",
+            out.status.code()
+        ),
+        Err(err) => hbb_common::log::warn!("Globalpac Acesso: sc sdset nao rodou: {err}"),
+    }
+}
+
 pub fn globalpac_apply_acesso() {
     std::env::set_var("GLOBALPAC_ACESSO", "1");
     {
@@ -436,6 +570,15 @@ pub fn globalpac_apply_acesso() {
         "disable-change-permanent-password".to_owned(),
         "Y".to_owned(),
     );
+    // #18: sem tela de configuracoes e sem "Parar servico" na tela e na bandeja.
+    config::HARD_SETTINGS
+        .write()
+        .unwrap()
+        .insert("disable-settings".to_owned(), "Y".to_owned());
+    config::BUILTIN_SETTINGS
+        .write()
+        .unwrap()
+        .insert("hide-stop-service".to_owned(), "Y".to_owned());
     config::Config::set_option("approve-mode".to_owned(), "password".to_owned());
     config::Config::set_option(
         "verification-method".to_owned(),
@@ -750,5 +893,11 @@ final installPath = controller.text;
 '@
 Replace-Once -Path $installPage -Old 'final installPath = controller.text;' -New ($adminCheck.Replace("`r`n", "`n").TrimEnd())
 
+
+# --- Desinstalar e parar o servico so com a senha de admin (#18) ---
+Replace-Once -Path (Join-Root "src\core_main.rs") -Old 'if let Err(err) = platform::uninstall_me(true) {' -New ("if !crate::common::globalpac_acesso_uninstall_allowed(&args) {`n                    std::process::exit(3);`n                }`n                if let Err(err) = platform::uninstall_me(true) {")
+Replace-Once -Path (Join-Root "src\core_main.rs") -Old 'crate::common::globalpac_acesso_ensure_connection_password();' -New ("crate::common::globalpac_acesso_ensure_connection_password();`n            #[cfg(windows)]`n            crate::common::globalpac_acesso_harden_service();")
+Replace-Once -Path (Join-Root "src\ui_interface.rs") -Old 'if &key == "stop-service" {' -New ("if crate::common::globalpac_acesso_blocks_stop_service(&key, &value) {`n        return;`n    }`n    if &key == `"stop-service`" {")
+Replace-Once -Path (Join-Root "src\ipc.rs") -Old 'if let Err(error) = crate::trusted_devices::config::update_options(value).await {' -New ("let value = crate::common::globalpac_filter_options(value);`n                if let Err(error) = crate::trusted_devices::config::update_options(value).await {")
 
 Write-Host "Marca Globalpac aplicada em $root"
