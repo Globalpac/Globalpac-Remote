@@ -1,6 +1,6 @@
 {
   "nome": "Globalpac Remote",
-  "versao": "1.5.9",
+  "versao": "1.5.11",
   "logo": "../../brand/logo.svg",
   "saida": ".",
   "botoes": [
@@ -25,8 +25,8 @@
     },
     {
       "id": "acesso-windows",
-      "rotulo": "Acesso (TI)",
-      "detalhe": "Windows · senha de admin",
+      "rotulo": "Conecta",
+      "detalhe": "Windows · funcionário",
       "icone": "download"
     }
   ]

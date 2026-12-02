@@ -21,7 +21,7 @@ permissions:
   contents: write
 
 env:
-  VERSION: "1.5.10"
+  VERSION: "1.5.11"
 
 jobs:
   release:
@@ -65,15 +65,15 @@ jobs:
 
             - `Globalpac-Suporte` é para o cliente externo. Mostra o ID e a senha de uso único. Não liga a outros computadores. Instala em `C:\Program Files\RustDesk-Globalpac-Suporte` e convive com o cliente completo no mesmo PC.
             - `Globalpac-Suporte-Portatil` é o mesmo Suporte sem instalação: só abre, mostra o ID e a senha e fecha.
-            - `Globalpac-Acesso` é o acesso não assistido, para o TI instalar no computador. A instalação exige a senha de administrador Globalpac, e cada máquina recebe uma senha de conexão aleatória e única (ou a senha que a TI definir com a senha de admin). Instala em `C:\Program Files\RustDesk-Globalpac-Acesso` e convive com os outros clientes no mesmo PC.
-            - `Globalpac` é o cliente completo, para a equipe. Instala em `C:\Program Files\RustDesk-Globalpac`.
+            - `Globalpac-Acesso` é o Globalpac Conecta, o programa do funcionário. Fica na máquina dele: a TI entra sem aceite, com a senha permanente oculta, e o funcionário conecta num Suporte com ID e senha temporária. Instalar, desinstalar e parar o serviço exigem a senha de administrador Globalpac. A pasta, o serviço, o marcador e os arquivos continuam os do Acesso (`C:\Program Files\RustDesk-Globalpac-Acesso`, `Globalpac-Acesso-Setup.exe`), para o updater subir no lugar. Convive com os outros programas no mesmo PC.
+            - `Globalpac` é o Programa de TI, o cliente completo da equipe. Instala em `C:\Program Files\RustDesk-Globalpac`.
 
             O programa instalado busca a próxima release neste repositório e se substitui, pelo arquivo com versão no nome. O rodapé diz Desenvolvido por Globalpac. Não está assinado, por isso o SmartScreen avisa na primeira abertura.
 
             Links estáveis, que apontam para a última release:
             - Instalável: https://github.com/Globalpac/Globalpac-Remote/releases/latest/download/Globalpac-Suporte-Setup.exe
             - Portátil: https://github.com/Globalpac/Globalpac-Remote/releases/latest/download/Globalpac-Suporte-Portatil.exe
-            - Acesso: https://github.com/Globalpac/Globalpac-Remote/releases/latest/download/Globalpac-Acesso-Setup.exe
+            - Conecta (arquivo Globalpac-Acesso-Setup.exe): https://github.com/Globalpac/Globalpac-Remote/releases/latest/download/Globalpac-Acesso-Setup.exe
             - Linux (AppImage): https://github.com/Globalpac/Globalpac-Remote/releases/latest/download/Globalpac-Suporte.AppImage
 
             Código: https://github.com/Globalpac/Globalpac-Remote e https://github.com/rustdesk/rustdesk/tree/1.5.3
