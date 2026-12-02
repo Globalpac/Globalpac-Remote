@@ -27,5 +27,12 @@ mod apply_ps1 {
         assert!(!ps1.contains("APP_NAME.write().unwrap() = \"Globalpac Conecta\""));
         assert!(!ps1.contains("Globalpac-Conecta"));
         assert!(ps1.contains(ACESSO_UPDATE_PREFIX));
+        // Janela nativa do instalador: so o Acesso troca o titulo visivel.
+        // O app_name tecnico continua na busca da janela ja aberta.
+        assert!(ps1.contains("install_window_title"));
+        assert!(ps1.contains(r#"app_name.find(L"Acesso") != std::wstring::npos"#));
+        assert!(ps1.contains(r#"window_title = L"Globalpac Conecta - Instal\u00E1r";"#));
+        assert!(ps1.contains(r#"window_title = app_name + L" - Install";"#));
+        assert!(!ps1.contains(r#"app_name = L"Globalpac Conecta"#));
     }
 }

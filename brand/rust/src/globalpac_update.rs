@@ -23,6 +23,17 @@ pub const NOTICE_DELAY_SECS_MAX: u64 = 600;
 pub const KIND_AVAILABLE: &str = "available";
 pub const KIND_UPDATED: &str = "updated";
 
+/// Título da janela nativa de instalação no Windows (`main.cpp`).
+/// O Acesso usa o nome visível. Os outros programas ficam com o nome técnico
+/// e o sufixo em inglês que o RustDesk já gravava.
+pub fn install_window_title(technical_name: &str) -> String {
+    if technical_name.contains("Acesso") {
+        format!("{ACESSO_DISPLAY_NAME} - Instalar")
+    } else {
+        format!("{technical_name} - Install")
+    }
+}
+
 /// Nome visível do app nas notificações.
 pub fn product_label(is_suporte: bool, is_acesso: bool) -> &'static str {
     if is_suporte {
@@ -54,6 +65,7 @@ if exist \"{programs}\\{old}\\Uninstall {old}.lnk\" move /Y \"{programs}\\{old}\
 if exist \"{startup}\\{old} Tray.lnk\" move /Y \"{startup}\\{old} Tray.lnk\" \"{startup}\\{name}.lnk\"
 if exist \"{programs}\\{old}\" if not exist \"{programs}\\{name}\" move /Y \"{programs}\\{old}\" \"{programs}\\{name}\"
 reg add \"HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{old}\" /f /v DisplayName /t REG_SZ /d \"{name}\"
+reg add \"HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{old}\" /f /v Publisher /t REG_SZ /d \"{name}\"
 "
         ),
         "uninstall" => format!(
@@ -130,6 +142,23 @@ mod tests {
     }
 
     #[test]
+    fn titulo_da_janela_de_instalacao() {
+        let acesso = install_window_title(ACESSO_TECHNICAL_NAME);
+        assert_eq!(acesso, "Globalpac Conecta - Instalar");
+        assert!(acesso.starts_with(ACESSO_DISPLAY_NAME));
+        assert!(!acesso.contains(ACESSO_TECHNICAL_NAME));
+        assert!(!acesso.contains("RustDesk"));
+        assert_eq!(
+            install_window_title("RustDesk-Globalpac-Suporte"),
+            "RustDesk-Globalpac-Suporte - Install"
+        );
+        assert_eq!(
+            install_window_title("RustDesk-Globalpac"),
+            "RustDesk-Globalpac - Install"
+        );
+    }
+
+    #[test]
     fn nome_visivel_nao_mexe_na_identidade() {
         assert!(visible_name_cmds(false, "install").is_empty());
         assert!(visible_name_cmds(false, "uninstall").is_empty());
@@ -141,6 +170,7 @@ mod tests {
         assert!(install.contains("RustDesk-Globalpac-Acesso.lnk"));
         assert!(install.contains("Desinstalar Globalpac Conecta.lnk"));
         assert!(install.contains("DisplayName"));
+        assert!(install.contains("Publisher"));
         assert!(install.contains(&format!("Uninstall\\{ACESSO_TECHNICAL_NAME}")));
         assert!(!install.contains("Program Files"));
         assert!(!install.contains("sc delete"));
