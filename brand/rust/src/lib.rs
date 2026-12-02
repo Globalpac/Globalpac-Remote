@@ -4,8 +4,21 @@ pub mod globalpac_update;
 #[cfg(test)]
 mod apply_ps1 {
     use crate::globalpac_update::{
-        ACESSO_DISPLAY_NAME, ACESSO_TECHNICAL_NAME, ACESSO_UPDATE_PREFIX,
+        install_window_title, ACESSO_DISPLAY_NAME, ACESSO_TECHNICAL_NAME, ACESSO_UPDATE_PREFIX,
     };
+
+    /// Literal wide do main.cpp no bloco do Acesso, do jeito que o fonte grava.
+    fn titulo_nativo_do_instalador(ps1: &str) -> &str {
+        let bloco = ps1
+            .split_once(r#"if (app_name.find(L"Acesso") != std::wstring::npos)"#)
+            .expect("bloco do Acesso")
+            .1;
+        let depois = bloco
+            .split_once(r#"window_title = L""#)
+            .expect("titulo nativo")
+            .1;
+        depois.split_once('"').expect("fim do literal").0
+    }
 
     /// O apply.ps1 é copiado para o RustDesk. Este teste fica fora do arquivo
     /// copiado para não quebrar o `cargo test` de lá.
@@ -31,7 +44,9 @@ mod apply_ps1 {
         // O app_name tecnico continua na busca da janela ja aberta.
         assert!(ps1.contains("install_window_title"));
         assert!(ps1.contains(r#"app_name.find(L"Acesso") != std::wstring::npos"#));
-        assert!(ps1.contains(r#"window_title = L"Globalpac Conecta - Instal\u00E1r";"#));
+        let titulo = titulo_nativo_do_instalador(ps1);
+        assert!(!titulo.contains('\\'));
+        assert_eq!(titulo, install_window_title(ACESSO_TECHNICAL_NAME));
         assert!(ps1.contains(r#"window_title = app_name + L" - Install";"#));
         assert!(!ps1.contains(r#"app_name = L"Globalpac Conecta"#));
     }

@@ -1113,7 +1113,7 @@ Replace-Once -Path (Join-Root "src\core_main.rs") -Old '        if args[0] == "-
 # Titulo nativo da janela de instalacao. O Flutter nao chama setTitle nessa
 # janela, entao o texto nasce aqui: "{app_name} - Install".
 # Igual a globalpac_update::install_window_title. O app_name tecnico segue
-# na busca da janela ja aberta (FindWindow). \u00E1 evita acento no fonte C++.
+# na busca da janela ja aberta (FindWindow).
 Replace-Once -Path (Join-Root "flutter\windows\runner\main.cpp") -Old @'
   } else if (is_install_page) {
     window_title = app_name + L" - Install";
@@ -1122,7 +1122,7 @@ Replace-Once -Path (Join-Root "flutter\windows\runner\main.cpp") -Old @'
   } else if (is_install_page) {
     // Acesso: globalpac_update::install_window_title.
     if (app_name.find(L"Acesso") != std::wstring::npos) {
-      window_title = L"Globalpac Conecta - Instal\u00E1r";
+      window_title = L"Globalpac Conecta - Instalar";
     } else {
       window_title = app_name + L" - Install";
     }
