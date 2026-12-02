@@ -1,5 +1,5 @@
-# Testes da lógica de senha do Globalpac Acesso, fora do build completo do RustDesk.
-# O apply.ps1 copia src/globalpac_auth.rs para dentro do RustDesk.
+# Testes da logica Globalpac, fora do build completo do RustDesk.
+# O apply.ps1 copia src/globalpac_auth.rs e src/globalpac_update.rs para o RustDesk.
 [package]
 name = "globalpac-auth"
 version = "0.1.0"
@@ -8,12 +8,12 @@ rust-version = "1.75"
 publish = false
 
 [lib]
-path = "src/globalpac_auth.rs"
+path = "src/lib.rs"
 
 [dependencies]
-# Mesma versão que o apply.ps1 adiciona ao Cargo.toml do RustDesk.
+# Mesma versao que o apply.ps1 adiciona ao Cargo.toml do RustDesk.
 argon2 = { version = "=0.5.3", default-features = false, features = ["alloc", "password-hash"] }
-# O RustDesk 1.5.3 já trava base64ct 1.6.0; as versões novas exigem Rust acima de 1.75.
+# O RustDesk 1.5.3 ja trava base64ct 1.6.0; as versoes novas exigem Rust acima de 1.75.
 base64ct = "=1.6.0"
 
 [dev-dependencies]

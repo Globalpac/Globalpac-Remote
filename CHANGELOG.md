@@ -2,6 +2,10 @@
 
 Versão do cliente Globalpac (a base do RustDesk continua na tag indicada no `NOTICE.md` e em `RUSTDESK_REF`). A versão publicada está em `env.VERSION` nos workflows `windows.yml` e `release.yml`, não num arquivo `VERSION`.
 
+## 1.5.10
+
+Atualizador ([#30](https://github.com/Globalpac/Globalpac-Remote/issues/30)): quando o check diário acha uma versão nova, o app avisa em uma notificação do Windows (pt-BR) e espera 1 a 2 minutos antes de instalar. Se houver sessão remota ativa, o update é adiado até ela terminar. Depois, reinicia só o serviço e a bandeja, sem abrir a janela principal, e avisa que atualizou. Vale para o cliente completo e o Acesso.
+
 ## 1.5.9
 
 Globalpac-Acesso ([#18](https://github.com/Globalpac/Globalpac-Remote/issues/18)): desinstalar exige a senha de administrador (console sem eco quando a senha não vem por variável ou argumento; código de saída 3 quando errada). "Parar serviço" escondido e bloqueado, tela de configurações desligada e DACL do serviço reaplicada na subida. O Suporte e o cliente completo não mudam.

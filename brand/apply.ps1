@@ -215,6 +215,67 @@ pub fn globalpac_check_update() -> ResultType<()> {
     Ok(())
 }
 
+pub fn globalpac_product_label() -> &'static str {
+    crate::globalpac_update::product_label(globalpac_is_suporte(), globalpac_is_acesso())
+}
+
+#[cfg(windows)]
+fn globalpac_console_session() -> Option<u32> {
+    crate::platform::get_available_sessions(false)
+        .into_iter()
+        .map(|session| session.sid)
+        .find(|sid| *sid != 0)
+}
+
+#[cfg(windows)]
+fn globalpac_launch_notify(kind: &str, version: &str) {
+    let version = version.trim();
+    if !crate::globalpac_update::is_safe_version(version) {
+        hbb_common::log::warn!("Globalpac: versao invalida no aviso de update");
+        return;
+    }
+    let Some(sid) = globalpac_console_session() else {
+        hbb_common::log::info!("Globalpac: sem sessao interativa para o aviso de update");
+        return;
+    };
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let Some(exe) = exe.to_str() else {
+        return;
+    };
+    let flag = if kind == crate::globalpac_update::KIND_UPDATED {
+        "--globalpac-notify-updated"
+    } else {
+        "--globalpac-notify-available"
+    };
+    if let Err(err) = crate::platform::run_exe_in_session(exe, vec![flag, version], sid, false) {
+        hbb_common::log::warn!("Globalpac: falha ao mostrar aviso de update: {err}");
+    }
+}
+
+// Aviso e espera antes do update automatico. A checagem de sessao remota fica no updater.rs.
+// Devolve false so se a versao for invalida.
+pub fn globalpac_begin_auto_update(manually: bool, version: &str) -> bool {
+    if !crate::globalpac_update::is_safe_version(version) {
+        hbb_common::log::error!("Globalpac: recusei update com versao invalida");
+        return false;
+    }
+    if manually {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        hbb_common::log::info!("Globalpac: nova versao {version} disponivel, avisando antes de instalar");
+        globalpac_launch_notify(crate::globalpac_update::KIND_AVAILABLE, version);
+        let delay = crate::globalpac_update::parse_notice_delay_secs(
+            std::env::var("GLOBALPAC_UPDATE_NOTICE_SECS").ok().as_deref(),
+        );
+        std::thread::sleep(std::time::Duration::from_secs(delay));
+    }
+    true
+}
+
 pub fn globalpac_apply_server() {
     {
         let mut hard = config::HARD_SETTINGS.write().unwrap();
@@ -743,7 +804,8 @@ Replace-Once -Path $flutterCommon -Old 'translate("powered_by_me"),' -New '"Dese
 # A logica pura fica em brand/rust/src/globalpac_auth.rs (testada com cargo test no CI).
 $authDst = Join-Root "src\globalpac_auth.rs"
 Copy-Item (Join-Path $brand "rust\src\globalpac_auth.rs") $authDst -Force
-Replace-Once -Path (Join-Root "src\lib.rs") -Old "pub mod common;" -New "pub mod common;`npub mod globalpac_auth;"
+Copy-Item (Join-Path $brand "rust\src\globalpac_update.rs") (Join-Root "src\globalpac_update.rs") -Force
+Replace-Once -Path (Join-Root "src\lib.rs") -Old "pub mod common;" -New "pub mod common;`npub mod globalpac_auth;`npub mod globalpac_update;"
 Replace-Once -Path (Join-Root "Cargo.toml") -Old 'sha2 = "0.10"' -New ('sha2 = "0.10"' + "`n" + 'argon2 = { version = "=0.5.3", default-features = false, features = ["alloc", "password-hash"] }')
 
 # O build usa cargo --locked: acrescenta o argon2 ao Cargo.lock sem re-resolver as outras dependencias.
@@ -899,5 +961,136 @@ Replace-Once -Path (Join-Root "src\core_main.rs") -Old 'if let Err(err) = platfo
 Replace-Once -Path (Join-Root "src\core_main.rs") -Old 'crate::common::globalpac_acesso_ensure_connection_password();' -New ("crate::common::globalpac_acesso_ensure_connection_password();`n            #[cfg(windows)]`n            crate::common::globalpac_acesso_harden_service();")
 Replace-Once -Path (Join-Root "src\ui_interface.rs") -Old 'if &key == "stop-service" {' -New ("if crate::common::globalpac_acesso_blocks_stop_service(&key, &value) {`n        return;`n    }`n    if &key == `"stop-service`" {")
 Replace-Once -Path (Join-Root "src\ipc.rs") -Old 'if let Err(error) = crate::trusted_devices::config::update_options(value).await {' -New ("let value = crate::common::globalpac_filter_options(value);`n                if let Err(error) = crate::trusted_devices::config::update_options(value).await {")
+
+
+# --- Aviso antes do update e sem reabrir a janela (#30) ---
+Replace-Once -Path (Join-Root "src\updater.rs") -Old @'
+            #[cfg(target_os = "windows")]
+            update_new_version(update_msi, version, &file_path, &artifact.sha256);
+'@ -New @'
+            #[cfg(target_os = "windows")]
+            if crate::common::globalpac_begin_auto_update(manually, version) {
+                while !has_no_active_conns() {
+                    log::info!("Globalpac: sessao remota ativa, update adiado");
+                    std::thread::sleep(std::time::Duration::from_secs(
+                        crate::globalpac_update::SESSION_POLL_SECS,
+                    ));
+                }
+                update_new_version(update_msi, version, &file_path, &artifact.sha256);
+            }
+'@
+Replace-Once -Path $windows -Old @'
+            if main_window_sessions.is_empty() {
+                log::info!("No main window process found.");
+            } else {
+                log::info!("Try to restore the main window process...");
+                std::thread::sleep(std::time::Duration::from_millis(2000));
+                // When not running as root, only spawn once since run_exe_direct
+                // doesn't target specific sessions.
+                let mut spawned_non_root_main = false;
+                for s in main_window_sessions.clone().into_iter() {
+                    if s != 0 {
+                        if is_root {
+                            allow_err!(run_exe_in_session(&exe, vec![], s, true));
+                        } else if !spawned_non_root_main {
+                            // Only spawn once for non-root since run_exe_direct doesn't take session parameter
+                            allow_err!(run_exe_direct(&exe, vec![], false));
+                            spawned_non_root_main = true;
+                        }
+                    }
+                }
+            }
+'@ -New @'
+            if main_window_sessions.is_empty() {
+                log::info!("No main window process found.");
+            } else {
+                log::info!("Globalpac: nao reabre a janela principal apos o update.");
+            }
+'@
+Replace-Once -Path (Join-Root "src\core_main.rs") -Old @'
+                    Ok(true) => match platform::update_me(false) {
+                        Ok(_) => "Updated successfully!".to_string(),
+                        Err(err) => {
+                            log::error!("Failed with error: {err}");
+                            "Update failed!".to_string()
+                        }
+                    },
+                };
+                Toast::new(Toast::POWERSHELL_APP_ID)
+                    .title(&config::APP_NAME.read().unwrap())
+                    .text1(&translate(text))
+                    .sound(Some(Sound::Default))
+                    .duration(Duration::Short)
+                    .show()
+                    .ok();
+                return None;
+            } else if args[0] == "--after-install" {
+'@ -New @'
+                    Ok(true) => match platform::update_me(false) {
+                        Ok(_) => {
+                            if let Some((title, body)) = crate::globalpac_update::notification(
+                                crate::globalpac_update::KIND_UPDATED,
+                                crate::VERSION,
+                                crate::common::globalpac_is_suporte(),
+                                crate::common::globalpac_is_acesso(),
+                            ) {
+                                Toast::new(Toast::POWERSHELL_APP_ID)
+                                    .title(&title)
+                                    .text1(&body)
+                                    .sound(Some(Sound::Default))
+                                    .duration(Duration::Short)
+                                    .show()
+                                    .ok();
+                            }
+                            String::new()
+                        }
+                        Err(err) => {
+                            log::error!("Failed with error: {err}");
+                            "Falha ao atualizar.".to_string()
+                        }
+                    },
+                };
+                if !text.is_empty() {
+                    Toast::new(Toast::POWERSHELL_APP_ID)
+                        .title(&config::APP_NAME.read().unwrap())
+                        .text1(&text)
+                        .sound(Some(Sound::Default))
+                        .duration(Duration::Short)
+                        .show()
+                        .ok();
+                }
+                return None;
+            } else if args[0] == "--after-install" {
+'@
+Replace-Once -Path (Join-Root "src\core_main.rs") -Old '        if args[0] == "--version" {' -New @'
+        if args[0] == "--globalpac-notify-available"
+            || args[0] == "--globalpac-notify-updated"
+        {
+            #[cfg(windows)]
+            {
+                let kind = if args[0].ends_with("available") {
+                    crate::globalpac_update::KIND_AVAILABLE
+                } else {
+                    crate::globalpac_update::KIND_UPDATED
+                };
+                let version = args.get(1).map(String::as_str).unwrap_or_default();
+                if let Some((title, body)) = crate::globalpac_update::notification(
+                    kind,
+                    version,
+                    crate::common::globalpac_is_suporte(),
+                    crate::common::globalpac_is_acesso(),
+                ) {
+                    Toast::new(Toast::POWERSHELL_APP_ID)
+                        .title(&title)
+                        .text1(&body)
+                        .sound(Some(Sound::Default))
+                        .duration(Duration::Short)
+                        .show()
+                        .ok();
+                }
+            }
+            return None;
+        } else if args[0] == "--version" {
+'@
 
 Write-Host "Marca Globalpac aplicada em $root"
