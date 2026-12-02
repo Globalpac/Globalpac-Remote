@@ -126,7 +126,7 @@ pub fn globalpac_acesso_marker_exists() -> bool {
         .unwrap_or(false)
 }
 
-pub const GLOBALPAC_ACESSO_APP_NAME: &str = "RustDesk-Globalpac-Acesso";
+pub const GLOBALPAC_ACESSO_APP_NAME: &str = crate::globalpac_update::ACESSO_TECHNICAL_NAME;
 
 pub fn globalpac_is_acesso() -> bool {
     std::env::var("GLOBALPAC_ACESSO").ok().as_deref() == Some("1")
@@ -177,7 +177,7 @@ pub fn globalpac_update_prefix() -> &'static str {
     if globalpac_is_suporte() {
         "Globalpac-Suporte"
     } else if globalpac_is_acesso() {
-        "Globalpac-Acesso"
+        crate::globalpac_update::ACESSO_UPDATE_PREFIX
     } else {
         "Globalpac"
     }
@@ -217,6 +217,19 @@ pub fn globalpac_check_update() -> ResultType<()> {
 
 pub fn globalpac_product_label() -> &'static str {
     crate::globalpac_update::product_label(globalpac_is_suporte(), globalpac_is_acesso())
+}
+
+// Nome da janela, do atalho e da notificacao. O APP_NAME tecnico nao muda.
+pub fn globalpac_display_name() -> String {
+    if globalpac_is_acesso() {
+        crate::globalpac_update::ACESSO_DISPLAY_NAME.to_owned()
+    } else {
+        get_app_name()
+    }
+}
+
+pub fn globalpac_visible_name_cmds(kind: &str) -> String {
+    crate::globalpac_update::visible_name_cmds(globalpac_is_acesso(), kind)
 }
 
 #[cfg(windows)]
@@ -618,6 +631,10 @@ pub fn globalpac_acesso_harden_service() {
 
 pub fn globalpac_apply_acesso() {
     std::env::set_var("GLOBALPAC_ACESSO", "1");
+    // Saida livre (#24): o travamento de so receber conexao fica no Suporte.
+    // O painel da direita aceita ID e senha temporaria. A senha permanente
+    // fica oculta porque use-permanent-password faz a tela mostrar "-".
+    // disable-settings e disable-change-permanent-password continuam ligados.
     {
         let mut hard = config::HARD_SETTINGS.write().unwrap();
         hard.insert("approve-mode".to_owned(), "password".to_owned());
@@ -935,7 +952,7 @@ if (globalpacAcesso)
                   autofocus: true,
                   decoration: InputDecoration(
                     labelText: 'Senha de administrador Globalpac',
-                    helperText: 'Obrigatória para instalar o Globalpac Acesso',
+                    helperText: 'Obrigatória para instalar o Globalpac Conecta',
                   ),
                 ).marginOnly(bottom: 2 * em),
               Option(startmenu, label: 'Create start menu shortcuts')
@@ -1052,7 +1069,7 @@ Replace-Once -Path (Join-Root "src\core_main.rs") -Old @'
                 };
                 if !text.is_empty() {
                     Toast::new(Toast::POWERSHELL_APP_ID)
-                        .title(&config::APP_NAME.read().unwrap())
+                        .title(&crate::common::globalpac_display_name())
                         .text1(&text)
                         .sound(Some(Sound::Default))
                         .duration(Duration::Short)
@@ -1092,5 +1109,91 @@ Replace-Once -Path (Join-Root "src\core_main.rs") -Old '        if args[0] == "-
             return None;
         } else if args[0] == "--version" {
 '@
+
+# Janela: so o Acesso troca o titulo. O APP_NAME tecnico continua o mesmo.
+Replace-Once -Path (Join-Root "flutter\lib\common.dart") -Old @'
+String getWindowName({WindowType? overrideType}) {
+  final name = bind.mainGetAppNameSync();
+'@ -New @'
+String globalpacVisibleName(String technical) {
+  // Igual a globalpac_update::ACESSO_DISPLAY_NAME. So o Acesso muda.
+  if (technical.contains('Acesso')) return 'Globalpac Conecta';
+  return technical;
+}
+
+String getWindowName({WindowType? overrideType}) {
+  final name = globalpacVisibleName(bind.mainGetAppNameSync());
+'@
+
+# Dica da bandeja. O id do icone continua o nome tecnico.
+Replace-Once -Path (Join-Root "src\tray.rs") -Old @'
+            format!(
+                "{} {}",
+                crate::get_app_name(),
+                translate("Service is running".to_owned()),
+            )
+        } else {
+            format!(
+                "{} - {}\n{}",
+                crate::get_app_name(),
+'@ -New @'
+            format!(
+                "{} {}",
+                crate::common::globalpac_display_name(),
+                translate("Service is running".to_owned()),
+            )
+        } else {
+            format!(
+                "{} - {}\n{}",
+                crate::common::globalpac_display_name(),
+'@
+
+# Atalho, menu Iniciar e nome em Aplicativos. A pasta e o servico nao mudam.
+Replace-Once -Path (Join-Root "src\platform\windows.rs") -Old @'
+{dels}
+{import_config}
+{after_install}
+{sleep}
+    ",
+        display_icon = shortcut_icon_location.as_deref().unwrap_or(exe.as_str()),
+'@ -New @'
+{dels}
+{import_config}
+{after_install}
+{globalpac_visible}
+{sleep}
+    ",
+        globalpac_visible = crate::common::globalpac_visible_name_cmds("install"),
+        display_icon = shortcut_icon_location.as_deref().unwrap_or(exe.as_str()),
+'@
+Replace-Once -Path (Join-Root "src\platform\windows.rs") -Old @'
+{install_printer_cmd}
+{sleep}
+    ",
+        app_name = app_name,
+'@ -New @'
+{install_printer_cmd}
+{globalpac_visible}
+{sleep}
+    ",
+        globalpac_visible = crate::common::globalpac_visible_name_cmds("update"),
+        app_name = app_name,
+'@
+Replace-Once -Path (Join-Root "src\platform\windows.rs") -Old @'
+    if exist \"%PUBLIC%\\Desktop\\{app_name}.lnk\" del /f /q \"%PUBLIC%\\Desktop\\{app_name}.lnk\"
+    if exist \"%PROGRAMDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\{app_name} Tray.lnk\" del /f /q \"%PROGRAMDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\{app_name} Tray.lnk\"
+    ",
+        before_uninstall=get_before_uninstall(kill_self)?,
+'@ -New @'
+    if exist \"%PUBLIC%\\Desktop\\{app_name}.lnk\" del /f /q \"%PUBLIC%\\Desktop\\{app_name}.lnk\"
+    if exist \"%PROGRAMDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\{app_name} Tray.lnk\" del /f /q \"%PROGRAMDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\{app_name} Tray.lnk\"
+    {globalpac_visible}
+    ",
+        globalpac_visible = crate::common::globalpac_visible_name_cmds("uninstall"),
+        before_uninstall=get_before_uninstall(kill_self)?,
+'@
+
+# Notificacao de instalacao silenciosa usa o nome visivel.
+Replace-Once -Path (Join-Root "src\core_main.rs") -Old '.title(&config::APP_NAME.read().unwrap())' -New '.title(&crate::common::globalpac_display_name())'
 
 Write-Host "Marca Globalpac aplicada em $root"

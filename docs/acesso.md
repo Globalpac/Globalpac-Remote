@@ -1,10 +1,12 @@
-# Acesso não assistido (Globalpac-Acesso): instalação e administração
+# Globalpac Conecta (programa do funcionário): instalação e administração
 
-Detalhe técnico do **Globalpac-Acesso** para a TI. O resumo, o termo de ciência e a seção de desinstalar ficam no [README](../README.md#globalpac-acesso-acesso-não-assistido).
+Detalhe técnico do **Globalpac Conecta** para a TI. Na tela o nome é Globalpac Conecta. Por baixo continua o Acesso: pasta `C:\Program Files\RustDesk-Globalpac-Acesso`, serviço e `APP_NAME` `RustDesk-Globalpac-Acesso`, marcador `globalpac-acesso.txt`, prefixo de update `Globalpac-Acesso`, arquivos `Globalpac-Acesso-{versão}-x86_64.exe` e `Globalpac-Acesso-Setup.exe`. O resumo, o termo de ciência e a seção de desinstalar ficam no [README](../README.md#globalpac-conecta-programa-do-funcionário).
+
+A saída para um Suporte já funciona: este programa não trava em só receber conexão (isso é só do Suporte). O painel da direita aceita ID e senha temporária. A senha permanente continua oculta, porque `verification-method=use-permanent-password` faz a tela mostrar `-`, e `disable-settings` e `disable-change-permanent-password` continuam ligados.
 
 ## Como o TI instala (senha de administrador)
 
-Desde a 1.5.8, instalar o Acesso exige a **senha de administrador Globalpac**. Ela é diferente da senha de conexão:
+Desde a 1.5.8, instalar o Conecta exige a **senha de administrador Globalpac**. Ela é diferente da senha de conexão:
 
 - **Senha de administrador**: só a TI conhece. O `.exe` traz apenas um hash Argon2id dela (vindo do secret `GLOBALPAC_INSTALL_PASSWORD_HASH` do GitHub Actions), nunca a senha. Senha errada ou ausente = instalação recusada, sem gravar nada.
 - **Senha de conexão**: na primeira subida do serviço, cada máquina gera uma senha forte, aleatória e única. Ela não aparece na tela, na saída nem no log. A forma de a TI usar essa senha sem digitar fica para a [#19](https://github.com/Globalpac/Globalpac-Remote/issues/19) (address book do console). Até lá, a TI pode definir a senha de conexão de forma controlada, sempre com a senha de admin.
@@ -31,7 +33,7 @@ $env:GLOBALPAC_ADMIN_PASSWORD = Read-Host "Senha de admin Globalpac"
 Remove-Item Env:GLOBALPAC_ADMIN_PASSWORD
 ```
 
-A senha de conexão não pode ser trocada pela tela do Acesso (`disable-change-permanent-password=Y`) nem pelo `--password` sem a senha de admin. Nenhuma das duas senhas deve ser commitada, colada em issue ou gravada no binário.
+A senha de conexão não pode ser trocada pela tela do Conecta (`disable-change-permanent-password=Y`) nem pelo `--password` sem a senha de admin. Nenhuma das duas senhas deve ser commitada, colada em issue ou gravada no binário.
 
 
 ## Como gerar o hash (TI)
@@ -42,12 +44,12 @@ Gere o hash Argon2id numa máquina de confiança, com parâmetros fortes (mínim
 read -rs SENHA && printf '%s' "$SENHA" | argon2 "$(openssl rand -base64 16)" -id -t 3 -m 16 -p 1 -e; unset SENHA
 ```
 
-A senha precisa ser longa (frase de 5 palavras ou mais), porque o hash fica dentro do `.exe` e pode ser atacado offline. Trocar a senha exige uma release nova. Sem o secret, o build da `main` falha; em outros branches o Acesso sai recusando toda instalação.
+A senha precisa ser longa (frase de 5 palavras ou mais), porque o hash fica dentro do `.exe` e pode ser atacado offline. Trocar a senha exige uma release nova. Sem o secret, o build da `main` falha; em outros branches o Conecta sai recusando toda instalação.
 
 Pasta de instalação: `C:\Program Files\RustDesk-Globalpac-Acesso`. Nome interno e serviço: `RustDesk-Globalpac-Acesso`. Convive com o Suporte e com o cliente completo no mesmo PC.
 
-O cliente aceita só a senha permanente (`verification-method=use-permanent-password`) e entra sem clique de aceite (`approve-mode=password`). A equipe se conecta a partir do cliente completo (`Globalpac`).
+O Conecta aceita entrada só com a senha permanente (`verification-method=use-permanent-password`) e a TI entra sem clique de aceite (`approve-mode=password`). O funcionário, no mesmo programa, conecta num Suporte com ID e senha temporária. A equipe de TI também pode entrar a partir do cliente completo (`Globalpac`).
 
 ## Agenda e console da equipe
 
-A agenda (Address Book) e o login de conta continuam desligados neste cliente. No RustDesk, a agenda e a console web de frota dependem do **RustDesk Server Pro** (API/console), não só do hbbs/hbbr de código aberto. Fica como próximo passo: avaliar a console Pro da equipe, apontar o `api-server` e só então ligar a agenda no Acesso. Esta entrega não implementa isso.
+A agenda (Address Book) e o login de conta continuam desligados neste programa. No RustDesk, a agenda e a console web de frota dependem do **RustDesk Server Pro** (API/console), não só do hbbs/hbbr de código aberto. Fica como próximo passo: avaliar a console Pro da equipe, apontar o `api-server` e só então ligar a agenda no Conecta. Esta entrega não implementa isso.

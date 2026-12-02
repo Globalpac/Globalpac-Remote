@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 240" width="1000" height="240" role="img" aria-label="Globalpac Remote v1.5.9">
-<title>Globalpac Remote v1.5.9</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 240" width="1000" height="240" role="img" aria-label="Globalpac Remote v1.5.11">
+<title>Globalpac Remote v1.5.11</title>
 <defs>
 <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1220"/><stop offset="1" stop-color="#16253f"/></linearGradient>
 <radialGradient id="glow" cx="0.88" cy="0.1" r="0.7"><stop offset="0" stop-color="#3b82f6" stop-opacity="0.28"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></radialGradient>
@@ -49,6 +49,6 @@
   </g>
 </svg>
 <text x="234" y="114" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="74" font-weight="800" fill="#ffffff" letter-spacing="-1">Globalpac Remote</text>
-<rect x="236" y="134" width="172" height="56" rx="28" fill="#1f6feb"/>
-<text x="322" y="173" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="700" fill="#ffffff" text-anchor="middle">v1.5.9</text>
+<rect x="236" y="134" width="192" height="56" rx="28" fill="#1f6feb"/>
+<text x="332" y="173" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="700" fill="#ffffff" text-anchor="middle">v1.5.11</text>
 </svg>

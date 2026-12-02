@@ -2,6 +2,10 @@
 
 Versão do cliente Globalpac (a base do RustDesk continua na tag indicada no `NOTICE.md` e em `RUSTDESK_REF`). A versão publicada está em `env.VERSION` nos workflows `windows.yml` e `release.yml`, não num arquivo `VERSION`.
 
+## 1.5.11
+
+Globalpac Conecta ([#24](https://github.com/Globalpac/Globalpac-Remote/issues/24)): o Acesso passa a ser o programa do funcionário. O nome visível (janela, atalho, menu Iniciar, Aplicativos e notificação do updater) é **Globalpac Conecta**. A pasta `C:\Program Files\RustDesk-Globalpac-Acesso`, o serviço, o marcador `globalpac-acesso.txt`, o `APP_NAME` e os arquivos `Globalpac-Acesso-{versão}-x86_64.exe` e `Globalpac-Acesso-Setup.exe` não mudam, então quem já tem o Acesso atualiza no lugar. A saída para um Suporte (ID e senha temporária) já funcionava e continua; a senha permanente segue oculta. Quem também tem o cliente completo no PC do funcionário remove esse cliente na mão. O Suporte e o Programa de TI não mudam de papel.
+
 ## 1.5.10
 
 Atualizador ([#30](https://github.com/Globalpac/Globalpac-Remote/issues/30)): quando o check diário acha uma versão nova, o app avisa em uma notificação do Windows (pt-BR) e espera 1 a 2 minutos antes de instalar. Se houver sessão remota ativa, o update é adiado até ela terminar. Depois, reinicia só o serviço e a bandeja, sem abrir a janela principal, e avisa que atualizou. Vale para o cliente completo e o Acesso.

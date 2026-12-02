@@ -3,13 +3,13 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/banner-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="assets/readme/banner-light.svg">
-    <img src="assets/readme/banner-light.svg" alt="Globalpac Remote v1.5.9" width="900">
+    <img src="assets/readme/banner-light.svg" alt="Globalpac Remote v1.5.11" width="900">
   </picture>
 </p>
 
 <p align="center">
   <b>Acesso remoto da Globalpac para o atendimento técnico.</b><br>
-  Abra o programa, envie o ID e a senha para o suporte e aguarde a conexão.
+  O Suporte fica com o cliente, o Conecta fica com o funcionário e o cliente completo fica com a TI.
 </p>
 
 <p align="center">
@@ -26,32 +26,32 @@
 <p align="center">
   <a href="https://github.com/Globalpac/Globalpac-Remote/releases/latest/download/Globalpac-Suporte-Portatil.exe"><img src="assets/readme/btn-suporte-portatil.svg" alt="Baixar a versão portátil para Windows (.exe, sem instalar)" width="260"></a>
   <a href="https://github.com/Globalpac/Globalpac-Remote/releases/latest/download/Globalpac-Suporte.AppImage"><img src="assets/readme/btn-suporte-linux.svg" alt="Baixar o AppImage para Linux (x86_64)" width="260"></a>
-  <a href="https://github.com/Globalpac/Globalpac-Remote/releases/latest/download/Globalpac-Acesso-Setup.exe"><img src="assets/readme/btn-acesso-windows.svg" alt="Baixar o Globalpac-Acesso para Windows (uso da TI)" width="260"></a>
+  <a href="https://github.com/Globalpac/Globalpac-Remote/releases/latest/download/Globalpac-Acesso-Setup.exe"><img src="assets/readme/btn-acesso-windows.svg" alt="Baixar o Globalpac Conecta para Windows (programa do funcionário)" width="260"></a>
 </p>
 
 <p align="center">
-  <sub>Tamanhos da v1.5.9: instalador 24,8 MB · portátil 24,8 MB · AppImage 84,6 MB · Acesso 24,8 MB.<br>
-  Windows 10 ou superior (servidores: Windows Server 2019 ou superior). Linux x86_64. O <b>Acesso</b> é para a TI e exige a senha de administrador.</sub>
+  <sub>Windows 10 ou superior (servidores: Windows Server 2019 ou superior). Linux x86_64.<br>
+  O <b>Conecta</b> fica na máquina do funcionário. Instalar e desinstalar exigem a senha de administrador.</sub>
 </p>
 
 > **Aviso do Windows:** se aparecer o SmartScreen ("O Windows protegeu o seu computador"), clique em **Mais informações** e depois em **Executar assim mesmo**. Ele aparece porque o programa ainda não tem certificado de assinatura.
 
 ## ✨ Novidades
 
-Versões [1.5.9](https://github.com/Globalpac/Globalpac-Remote/releases/tag/v1.5.9) e [1.5.8](https://github.com/Globalpac/Globalpac-Remote/releases/tag/v1.5.8), do **Globalpac-Acesso** (o Suporte e o cliente completo não mudam). Histórico completo no [CHANGELOG](CHANGELOG.md).
+Versão [1.5.11](https://github.com/Globalpac/Globalpac-Remote/releases/tag/v1.5.11), com o que o Acesso já garantia em [1.5.9](https://github.com/Globalpac/Globalpac-Remote/releases/tag/v1.5.9) e [1.5.8](https://github.com/Globalpac/Globalpac-Remote/releases/tag/v1.5.8). O Suporte e o Programa de TI não mudam de papel. Histórico completo no [CHANGELOG](CHANGELOG.md).
 
 <table>
+  <tr>
+    <td width="50%" valign="top"><b>👤 Globalpac Conecta</b><br><sub>v1.5.11</sub><br>O programa do funcionário. Janela, atalho e notificação passam a se chamar Globalpac Conecta.</td>
+    <td width="50%" valign="top"><b>🔁 Atualiza no lugar</b><br><sub>v1.5.11</sub><br>Pasta, serviço e arquivos do Acesso continuam os mesmos. Quem já tem o Acesso sobe pelo updater.</td>
+  </tr>
   <tr>
     <td width="50%" valign="top"><b>🔐 Desinstalar só com senha</b><br><sub>v1.5.9</sub><br>Desinstalar exige a senha de administrador. Senha errada sai com código 3 e não remove nada.</td>
     <td width="50%" valign="top"><b>🛑 Sem "Parar serviço"</b><br><sub>v1.5.9</sub><br>O botão fica escondido e o serviço ignora pedidos de parada vindos da tela.</td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><b>🛡️ Serviço protegido</b><br><sub>v1.5.9</sub><br>Configurações desligadas e permissões do serviço reaplicadas a cada subida.</td>
     <td width="50%" valign="top"><b>🔑 Instalar exige senha</b><br><sub>v1.5.8</sub><br>A instalação confere a senha de administrador contra um hash Argon2id.</td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><b>🎲 Senha única por máquina</b><br><sub>v1.5.8</sub><br>Cada computador gera a própria senha de conexão, aleatória e forte.</td>
-    <td width="50%" valign="top"><b>🔒 Senha só muda com a de admin</b><br><sub>v1.5.8</sub><br>A senha de conexão não pode ser trocada pela tela, só com a senha de administrador.</td>
+    <td width="50%" valign="top"><b>🎲 Senha única e oculta</b><br><sub>v1.5.8</sub><br>Cada computador gera a própria senha de conexão. Ela não aparece na tela.</td>
   </tr>
 </table>
 
@@ -64,8 +64,8 @@ São quatro programas, cada um para um público:
 | Programa | Para quem | O que faz |
 |---|---|---|
 | **Globalpac-Suporte** (instalador e portátil) | Cliente externo | Mostra um ID e uma senha de uso único. Só recebe atendimento, não conecta a outros computadores. |
-| **Globalpac-Acesso** | TI | Acesso não assistido, com senha permanente por máquina. Instalar e desinstalar exigem a senha de administrador. |
-| **Globalpac** (cliente completo) | Equipe | Conecta aos computadores dos clientes. É o arquivo que se chama só `Globalpac-...exe`. |
+| **Globalpac Conecta** | Funcionário | O Acesso na máquina do funcionário. A TI entra sem aceite, com senha permanente oculta. O funcionário conecta num Suporte com ID e senha temporária. O arquivo continua `Globalpac-Acesso-Setup.exe`. |
+| **Globalpac** (cliente completo) | Equipe de TI | Programa de TI. Conecta nos computadores. É o arquivo que se chama só `Globalpac-...exe`. |
 | **Globalpac-Suporte.AppImage** | Cliente no Linux | Mesmo Suporte, para Linux x86_64, sem instalar. |
 
 ## Como usar
@@ -92,33 +92,41 @@ Use o **instalador** (fica instalado no computador) ou a **versão portátil** (
 
 O Globalpac-Suporte serve só para receber o atendimento. Ele não conecta a outros computadores.
 
-## Globalpac-Acesso (acesso não assistido)
+### Funcionário: conectar num Suporte
 
-O **Globalpac-Acesso** é um quarto artefato, separado do Suporte e do cliente completo. Serve para o TI instalar no computador e, depois, entrar a qualquer momento com uma senha permanente, sem alguém precisar aceitar a conexão. Não substitui o Globalpac-Suporte: o Suporte continua só com senha de uso único, para atendimento pontual.
+1. Abra o **Globalpac Conecta**.
+2. No painel da direita, digite o ID do Suporte e conecte.
+3. Informe a senha temporária que a outra pessoa passou.
+4. A senha permanente deste computador não aparece nessa tela e não é a senha dessa conexão.
 
+## Globalpac Conecta (programa do funcionário)
 
-### Termo de ciência do cliente
+O **Globalpac Conecta** é o Acesso na máquina do funcionário. Fica instalado, sobe com o Windows e deixa a TI entrar a qualquer momento, sem um clique de aceite. O mesmo programa serve para o funcionário conectar num Suporte, com ID e senha temporária. Não substitui o Globalpac-Suporte: o Suporte continua só com senha de uso único, para o atendimento pontual de um cliente.
 
-O acesso não assistido só deve ser instalado com o consentimento informado de quem usa o computador. A pessoa precisa saber, antes da instalação, que:
+Na tela o nome é Globalpac Conecta. Por baixo continua o Acesso: pasta `C:\Program Files\RustDesk-Globalpac-Acesso`, serviço `RustDesk-Globalpac-Acesso`, marcador `globalpac-acesso.txt` e arquivos `Globalpac-Acesso-Setup.exe` e `Globalpac-Acesso-{versão}-x86_64.exe`. Assim o updater troca a versão no lugar, e os links fixos de download não mudam.
+
+### Termo de ciência do funcionário
+
+O Conecta só deve ser instalado com a ciência de quem usa o computador. O dono dessa instalação é o funcionário. Antes de instalar, a pessoa precisa saber que:
 
 - o programa fica instalado como serviço do Windows e inicia com a máquina;
-- o TI da Globalpac pode ver e usar a tela sem alguém estar na frente do computador e sem um clique de aceite;
-- o acesso usa uma senha permanente própria da máquina (aleatória ou definida pelo TI com a senha de administrador), não a senha de uso único do Suporte;
-- para encerrar esse tipo de acesso, é preciso desinstalar o Globalpac-Acesso, e a desinstalação exige a senha de administrador da TI (fechar a janela não encerra o serviço);
-- a pessoa não consegue remover nem parar o programa sozinha.
+- a TI da Globalpac pode ver e usar a tela sem alguém estar na frente do computador e sem um clique de aceite;
+- o acesso da TI usa uma senha permanente própria da máquina (aleatória ou definida pela TI com a senha de administrador), que não aparece para o funcionário;
+- o funcionário pode, pelo mesmo programa, conectar num Suporte informando um ID e uma senha temporária;
+- para encerrar o acesso da TI, é preciso desinstalar o Conecta, e a desinstalação exige a senha de administrador da TI (fechar a janela não encerra o serviço);
+- o funcionário não consegue remover nem parar o programa sozinho.
 
-Sem esse aceite, use apenas o Globalpac-Suporte, que exige passar o ID e a senha temporária e deixar o programa aberto durante o atendimento.
-
+No computador de um cliente externo, use apenas o Globalpac-Suporte. Esse pede o ID e a senha temporária e fica aberto durante o atendimento.
 
 ### Instalar (TI)
 
-Desde a 1.5.8, instalar o Acesso exige a **senha de administrador Globalpac**. Senha errada ou ausente recusa a instalação, sem gravar nada. Cada máquina gera sozinha uma senha de conexão aleatória e única, que não aparece na tela, na saída nem no log. A instalação silenciosa, os códigos de saída, a troca da senha de conexão e a geração do hash estão em [docs/acesso.md](docs/acesso.md).
+Desde a 1.5.8, instalar o Conecta exige a **senha de administrador Globalpac**. Senha errada ou ausente recusa a instalação, sem gravar nada. Cada máquina gera sozinha uma senha de conexão aleatória e única, que não aparece na tela, na saída nem no log. A instalação silenciosa, os códigos de saída, a troca da senha de conexão e a geração do hash estão em [docs/acesso.md](docs/acesso.md).
 
 ### Desinstalar e parar o serviço (senha de administrador)
 
-Desde a 1.5.9, o Acesso só desinstala com a senha de administrador Globalpac:
+Desde a 1.5.9, o Conecta só desinstala com a senha de administrador Globalpac:
 
-- `--uninstall`, o atalho "Uninstall" e a entrada "Desinstalar" do Windows pedem a senha. Se ela não vier por `GLOBALPAC_ADMIN_PASSWORD` ou `--admin-password`, abre um console que pede a senha sem mostrar o que se digita. Senha errada mostra o aviso, fica registrada no log local (sem o valor) e sai com código `3`, sem remover nada.
+- `--uninstall`, o atalho de desinstalar e a entrada "Desinstalar" do Windows pedem a senha. Se ela não vier por `GLOBALPAC_ADMIN_PASSWORD` ou `--admin-password`, abre um console que pede a senha sem mostrar o que se digita. Senha errada mostra o aviso, fica registrada no log local (sem o valor) e sai com código `3`, sem remover nada.
 - O "Parar serviço" some da tela e da bandeja (`hide-stop-service=Y`), e o serviço ignora pedidos de parada vindos da tela ou do IPC. A tela de configurações fica desligada (`disable-settings=Y`).
 - Na subida, o serviço reaplica a DACL (`sc sdset`): só SYSTEM e Administradores param, mudam ou apagam o serviço; usuários comuns só consultam o estado.
 
@@ -130,7 +138,18 @@ $env:GLOBALPAC_ADMIN_PASSWORD = Read-Host "Senha de admin Globalpac"
 Remove-Item Env:GLOBALPAC_ADMIN_PASSWORD
 ```
 
-Limite: um administrador do Windows sempre consegue remover o programa (matar o processo como SYSTEM, `sc delete`, apagar arquivos). A proteção vale contra o usuário comum; para valer de verdade, as máquinas precisam de usuários sem admin local. O termo de ciência deve dizer que a pessoa não consegue remover o programa sozinha.
+Limite: um administrador do Windows sempre consegue remover o programa (matar o processo como SYSTEM, `sc delete`, apagar arquivos). A proteção vale contra o usuário comum; para valer de verdade, as máquinas precisam de usuários sem admin local. O termo de ciência deve dizer que o funcionário não consegue remover o programa sozinho.
+
+### Quem já tem o Acesso ou o cliente completo
+
+Quem já tem o Acesso não desinstala. O updater troca a versão no mesmo lugar. Depois da atualização, a janela e o atalho passam a se chamar Globalpac Conecta. A pasta e o serviço continuam `RustDesk-Globalpac-Acesso`.
+
+Quem também tem o cliente completo (Programa de TI) no computador do funcionário remove esse cliente na mão. O Conecta não remove nenhum outro programa.
+
+1. Abra Configurações do Windows, Aplicativos.
+2. Desinstale o que se chama **RustDesk-Globalpac** (o cliente completo, sem a palavra Acesso e sem o nome Conecta).
+3. Não desinstale **RustDesk-Globalpac-Acesso** nem **Globalpac Conecta**.
+4. O cliente completo não pede a senha de administrador do Conecta. Confirme a remoção e deixe o Conecta instalado.
 
 ## Estrutura
 
@@ -139,7 +158,7 @@ Limite: um administrador do Windows sempre consegue remover o programa (matar o 
 ├── brand/                 # marca aplicada sobre o RustDesk (apply.ps1, ícones, logo, auth em Rust)
 ├── assets/readme/         # banner e botões deste README (SVG) e o gerador deles
 ├── docs/
-│   ├── acesso.md          # Acesso: instalação silenciosa, senha de conexão, hash Argon2id, agenda
+│   ├── acesso.md          # Conecta: instalação silenciosa, senha de conexão, hash Argon2id, agenda
 │   └── compilar.md        # base RustDesk, o que a marca muda, workflows, versão e release
 ├── .github/workflows/     # windows.yml, linux.yml, release.yml, upstream.yml, brand-tests.yml
 ├── CHANGELOG.md           # histórico de versões
