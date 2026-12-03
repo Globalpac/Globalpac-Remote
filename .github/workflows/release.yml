@@ -33,6 +33,14 @@ jobs:
        github.event.workflow_run.name == 'Cliente Windows Globalpac')
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Montar notas da release
+        run: sed "s/{{VERSION}}/${{ env.VERSION }}/g" .github/release-notes.md > "${{ runner.temp }}/release-notes.md"
+
       - name: Baixar exe
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -50,6 +58,7 @@ jobs:
           make_latest: true
           overwrite_files: true
           fail_on_unmatched_files: true
+          body_path: ${{ runner.temp }}/release-notes.md
           files: |
             dist/Globalpac-${{ env.VERSION }}-x86_64.exe
             dist/Globalpac-Suporte-${{ env.VERSION }}-x86_64.exe
@@ -58,25 +67,6 @@ jobs:
             dist/Globalpac-Suporte-Portatil.exe
             dist/Globalpac-Acesso-${{ env.VERSION }}-x86_64.exe
             dist/Globalpac-Acesso-Setup.exe
-          body: |
-            Cliente Windows da Globalpac ${{ env.VERSION }}, baseado no RustDesk 1.5.3 (AGPL-3.0).
-
-            Servidor gravado: rustdesk.globalpac.com.br
-
-            - `Globalpac-Suporte` é para o cliente externo. Mostra o ID e a senha de uso único. Não liga a outros computadores. Instala em `C:\Program Files\RustDesk-Globalpac-Suporte` e convive com o cliente completo no mesmo PC.
-            - `Globalpac-Suporte-Portatil` é o mesmo Suporte sem instalação: só abre, mostra o ID e a senha e fecha.
-            - `Globalpac-Acesso` é o Globalpac Conecta, o programa do funcionário. Fica na máquina dele: a TI entra sem aceite, com a senha permanente oculta, e o funcionário conecta num Suporte com ID e senha temporária. Instalar, desinstalar e parar o serviço exigem a senha de administrador Globalpac. A pasta, o serviço, o marcador e os arquivos continuam os do Acesso (`C:\Program Files\RustDesk-Globalpac-Acesso`, `Globalpac-Acesso-Setup.exe`), para o updater subir no lugar. Convive com os outros programas no mesmo PC.
-            - `Globalpac` é o Programa de TI, o cliente completo da equipe. Instala em `C:\Program Files\RustDesk-Globalpac`.
-
-            O programa instalado busca a próxima release neste repositório e se substitui, pelo arquivo com versão no nome. O rodapé diz Desenvolvido por Globalpac. Não está assinado, por isso o SmartScreen avisa na primeira abertura.
-
-            Links estáveis, que apontam para a última release:
-            - Instalável: https://github.com/Globalpac/Globalpac-Remote/releases/latest/download/Globalpac-Suporte-Setup.exe
-            - Portátil: https://github.com/Globalpac/Globalpac-Remote/releases/latest/download/Globalpac-Suporte-Portatil.exe
-            - Conecta (arquivo Globalpac-Acesso-Setup.exe): https://github.com/Globalpac/Globalpac-Remote/releases/latest/download/Globalpac-Acesso-Setup.exe
-            - Linux (AppImage): https://github.com/Globalpac/Globalpac-Remote/releases/latest/download/Globalpac-Suporte.AppImage
-
-            Código: https://github.com/Globalpac/Globalpac-Remote e https://github.com/rustdesk/rustdesk/tree/1.5.3
 
   release-linux:
     if: >
