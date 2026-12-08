@@ -50,4 +50,21 @@ mod apply_ps1 {
         assert!(ps1.contains(r#"window_title = app_name + L" - Install";"#));
         assert!(!ps1.contains(r#"app_name = L"Globalpac Conecta"#));
     }
+
+    /// Senha de admin do cliente completo (TI): instalar e desinstalar usam a regra
+    /// "tudo menos o Suporte", e a tela de instalacao usa a mesma regra no Dart.
+    #[test]
+    fn senha_de_admin_vale_para_acesso_e_cliente_completo() {
+        let ps1 = include_str!("../../apply.ps1");
+        assert!(ps1.contains(
+            "pub fn globalpac_requires_admin_password() -> bool {\n    !globalpac_is_suporte()\n}"
+        ));
+        // Gate da instalacao, conferencia da tela e desinstalacao.
+        assert_eq!(ps1.matches("if !globalpac_requires_admin_password() {").count(), 3);
+        assert!(ps1.contains(
+            "(globalpac_requires_admin_password() && globalpac_check_admin(password, \"conferencia na tela\"))"
+        ));
+        assert!(ps1.contains("final bool globalpacAdminRequired = !globalpacAppName.contains('Suporte');"));
+        assert!(!ps1.contains("if (globalpacAcesso)\n                TextField("));
+    }
 }
