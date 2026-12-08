@@ -112,6 +112,7 @@ O Conecta só deve ser instalado com a ciência de quem usa o computador. O dono
 - o programa fica instalado como serviço do Windows e inicia com a máquina;
 - a TI da Globalpac pode ver e usar a tela sem alguém estar na frente do computador e sem um clique de aceite;
 - o acesso da TI usa uma senha permanente própria da máquina (aleatória ou definida pela TI com a senha de administrador), que não aparece para o funcionário;
+- o computador é cadastrado na agenda compartilhada da TI, no Console da Globalpac, com o nome do PC e a senha de conexão da máquina, e o Console registra quem lê a agenda;
 - o funcionário pode, pelo mesmo programa, conectar num Suporte informando um ID e uma senha temporária;
 - para encerrar o acesso da TI, é preciso desinstalar o Conecta, e a desinstalação exige a senha de administrador da TI (fechar a janela não encerra o serviço);
 - o funcionário não consegue remover nem parar o programa sozinho.
@@ -121,6 +122,18 @@ No computador de um cliente externo, use apenas o Globalpac-Suporte. Esse pede o
 ### Instalar (TI)
 
 Desde a 1.5.8, instalar o Conecta exige a **senha de administrador Globalpac**. Senha errada ou ausente recusa a instalação, sem gravar nada. Cada máquina gera sozinha uma senha de conexão aleatória e única, que não aparece na tela, na saída nem no log. A instalação silenciosa, os códigos de saída, a troca da senha de conexão e a geração do hash estão em [docs/acesso.md](docs/acesso.md).
+
+### Conectar sem digitar a senha (TI)
+
+A máquina com o Conecta entra sozinha na agenda **Globalpac Conecta** do [Console](https://github.com/Globalpac/Globalpac-Remote-Console). A TI entra no cliente completo **Globalpac** com usuário, senha e 2FA e conecta clicando na máquina, sem digitar senha e sem aceite. Só o cliente completo tem conta e agenda; o Conecta e o Suporte continuam sem login.
+
+Para testar:
+
+1. Instale o Conecta desta versão num PC de teste (senha de administrador). Se o PC já tinha o Conecta, troque a senha de conexão uma vez com `--password` e reinicie o PC.
+2. No Console, confira que a máquina apareceu na agenda **Globalpac Conecta**.
+3. No computador da TI, instale o cliente completo **Globalpac**, faça o login de conta com usuário, senha e código do 2FA, abra a agenda e clique na máquina.
+
+O passo a passo completo, o que o Console precisa ter antes e as conferências de segurança estão em [docs/acesso.md](docs/acesso.md#agenda-compartilhada-e-console-da-ti).
 
 ### Prévia da tela (POC, em teste)
 
@@ -153,7 +166,7 @@ Quem também tem o cliente completo (Programa de TI) no computador do funcionár
 1. Abra Configurações do Windows, Aplicativos.
 2. Desinstale o que se chama **RustDesk-Globalpac** (o cliente completo, sem a palavra Acesso e sem o nome Conecta).
 3. Não desinstale **RustDesk-Globalpac-Acesso** nem **Globalpac Conecta**.
-4. O cliente completo não pede a senha de administrador do Conecta. Confirme a remoção e deixe o Conecta instalado.
+4. O cliente completo também pede a senha de administrador para desinstalar (a mesma do Conecta) a partir da versão que traz essa mudança. Confirme a remoção e deixe o Conecta instalado.
 
 ## Estrutura
 

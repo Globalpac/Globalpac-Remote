@@ -55,3 +55,16 @@ jobs:
         working-directory: rustdesk
         run: |
           grep -q 'pub const INSTALL_PASSWORD_HASH: &str = "";' src/globalpac_auth.rs
+
+      - name: Conferir o address book compartilhado (#19)
+        working-directory: rustdesk
+        run: |
+          # api-server em HTTPS: a senha do preset viaja nesse canal
+          grep -q 'pub const GLOBALPAC_API_SERVER: &str = "https://' src/common.rs
+          # conta e address book desligados fora do cliente completo
+          grep -q 'let ti_client = !globalpac_is_suporte() && !globalpac_is_acesso();' src/common.rs
+          # o Suporte continua sem conta nem address book
+          awk '/pub fn globalpac_apply_incoming/,/^}/' src/common.rs | grep -q '"disable-account"'
+          awk '/pub fn globalpac_apply_incoming/,/^}/' src/common.rs | grep -q '"disable-ab"'
+          # nenhuma senha embutida no preset
+          ! grep -q 'preset-address-book-password".to_owned(), "' src/common.rs
