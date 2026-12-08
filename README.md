@@ -122,6 +122,10 @@ No computador de um cliente externo, use apenas o Globalpac-Suporte. Esse pede o
 
 Desde a 1.5.8, instalar o Conecta exige a **senha de administrador Globalpac**. Senha errada ou ausente recusa a instalação, sem gravar nada. Cada máquina gera sozinha uma senha de conexão aleatória e única, que não aparece na tela, na saída nem no log. A instalação silenciosa, os códigos de saída, a troca da senha de conexão e a geração do hash estão em [docs/acesso.md](docs/acesso.md).
 
+### Prévia da tela (POC, em teste)
+
+Em teste na [#20](https://github.com/Globalpac/Globalpac-Remote/issues/20), sem release. Na lista de dispositivos do [Globalpac Console](https://github.com/Globalpac/Globalpac-Remote-Console), a TI pede uma miniatura da tela (320 px) e a situação da máquina: em uso, ociosa, tela bloqueada ou ninguém logado. O Conecta tira **uma** captura por pedido, só quando a TI pede, e não manda imagem com a tela bloqueada. A imagem não fica salva na máquina, no servidor nem no Console. Só o grupo da TI, com 2FA, vê a prévia, e cada pedido fica na auditoria (quem, quando e qual máquina). Isso está dentro do que o termo de ciência já diz: a TI pode ver a tela sem alguém na frente do computador. Arquitetura, custo, riscos e o passo a passo de teste estão em [docs/previa-tela.md](docs/previa-tela.md).
+
 ### Desinstalar e parar o serviço (senha de administrador)
 
 Desde a 1.5.9, o Conecta só desinstala com a senha de administrador Globalpac:
@@ -155,11 +159,12 @@ Quem também tem o cliente completo (Programa de TI) no computador do funcionár
 
 ```text
 .
-├── brand/                 # marca aplicada sobre o RustDesk (apply.ps1, ícones, logo, auth em Rust)
+├── brand/                 # marca aplicada sobre o RustDesk (apply.ps1, ícones, logo, auth e prévia em Rust)
 ├── assets/readme/         # banner e botões deste README (SVG) e o gerador deles
 ├── docs/
 │   ├── acesso.md          # Conecta: instalação silenciosa, senha de conexão, hash Argon2id, agenda
-│   └── compilar.md        # base RustDesk, o que a marca muda, workflows, versão e release
+│   ├── compilar.md        # base RustDesk, o que a marca muda, workflows, versão e release
+│   └── previa-tela.md     # prévia da tela antes de conectar (POC da #20)
 ├── .github/workflows/     # windows.yml, linux.yml, release.yml, upstream.yml, brand-tests.yml
 ├── CHANGELOG.md           # histórico de versões
 ├── NOTICE.md              # origem do código e licença (AGPL-3.0)

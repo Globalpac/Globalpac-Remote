@@ -1,4 +1,5 @@
 pub mod globalpac_auth;
+pub mod globalpac_preview;
 pub mod globalpac_update;
 
 #[cfg(test)]
@@ -49,5 +50,29 @@ mod apply_ps1 {
         assert_eq!(titulo, install_window_title(ACESSO_TECHNICAL_NAME));
         assert!(ps1.contains(r#"window_title = app_name + L" - Install";"#));
         assert!(!ps1.contains(r#"app_name = L"Globalpac Conecta"#));
+    }
+
+    /// Previa da tela (#20): o apply.ps1 liga o modulo, o heartbeat e a captura.
+    #[test]
+    fn apply_liga_a_previa_so_no_conecta() {
+        use crate::globalpac_preview::{HEARTBEAT_FIELD, RESPONSE_PATH};
+        let ps1 = include_str!("../../apply.ps1");
+        assert_eq!(HEARTBEAT_FIELD, "globalpac_preview");
+        assert_eq!(RESPONSE_PATH, "/api/remoto/previa/resposta");
+        assert!(ps1.contains(r#""rust\src\globalpac_preview.rs""#));
+        assert!(ps1.contains("pub mod globalpac_preview;"));
+        assert!(ps1.contains("rsp.remove(crate::globalpac_preview::HEARTBEAT_FIELD)"));
+        // So o Conecta responde, e nunca grava a imagem em disco.
+        let glue = ps1
+            .split_once("pub fn globalpac_preview_handle(")
+            .expect("glue da previa")
+            .1;
+        assert!(glue.trim_start().contains("if !globalpac_is_acesso() {"));
+        let glue = glue.split_once("'@").expect("fim do here-string").0;
+        for proibido in ["std::fs::", "File::create", "write_all", "save("] {
+            assert!(!glue.contains(proibido), "{proibido}");
+        }
+        assert!(glue.contains("crate::globalpac_preview::response_url"));
+        assert!(glue.contains("situacao.captura()"));
     }
 }

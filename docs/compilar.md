@@ -36,6 +36,7 @@ O que `brand/apply.ps1` altera no código baixado do RustDesk:
 - rodapé **Desenvolvido por Globalpac**
 - conta, agenda e dispositivos desligados (a partir da 1.5.4)
 - modo Suporte / Acesso conforme o nome do ficheiro, o marcador ou a variável de ambiente
+- prévia da tela (POC da #20): copia `brand/rust/src/globalpac_preview.rs`, acrescenta a captura GDI e o envio em `src/common.rs` e lê o campo `globalpac_preview` da resposta do heartbeat em `src/hbbs_http/sync.rs`. Só o Conecta responde. Detalhes em [previa-tela.md](previa-tela.md)
 
 O pacote interno continua a chamar-se `rustdesk.exe`. Na instalação ele é renomeado para `RustDesk-Globalpac.exe`, que é o arquivo do atalho. O Suporte tem nome próprio, `RustDesk-Globalpac-Suporte`, com configuração, IPC e serviço separados, por isso convive com o cliente completo no mesmo PC. Ele instala em `C:\Program Files\RustDesk-Globalpac-Suporte` e permanece só com ID e senha. O cliente completo (Programa de TI) instala em `C:\Program Files\RustDesk-Globalpac`. O Conecta instala em `C:\Program Files\RustDesk-Globalpac-Acesso`. Não há certificado de assinatura, por isso o Windows SmartScreen avisa na primeira execução.
 
