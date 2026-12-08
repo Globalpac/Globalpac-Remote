@@ -61,6 +61,23 @@ Pasta de instalação: `C:\Program Files\RustDesk-Globalpac-Acesso`. Nome intern
 
 O Conecta aceita entrada só com a senha permanente (`verification-method=use-permanent-password`) e a TI entra sem clique de aceite (`approve-mode=password`). O funcionário, no mesmo programa, conecta num Suporte com ID e senha temporária. A equipe de TI também pode entrar a partir do cliente completo (`Globalpac`).
 
+## Cliente completo da TI (`Globalpac-{versão}-x86_64.exe`)
+
+O mesmo hash `GLOBALPAC_INSTALL_PASSWORD_HASH` vale para o cliente completo, o programa da TI. Instalar e desinstalar pedem a mesma senha de administrador do Conecta:
+
+- **Instalação silenciosa:** em um prompt elevado, com a senha em `GLOBALPAC_ADMIN_PASSWORD` (ou `--admin-password`). Sem a senha, ou com a senha errada, nada é instalado e o processo sai com código `3`. Outra falha na instalação sai com `1`.
+- **Pela tela:** o cartão "Install" da janela principal abre a tela de instalação, que mostra o campo da senha de administrador antes de instalar.
+- **Desinstalação:** o `--uninstall`, o atalho de desinstalar e a entrada "Desinstalar" do Windows pedem a senha. Se ela não vier por variável ou argumento, abre um console que pede a senha sem mostrar o que se digita. Senha errada mostra o aviso e sai com código `3`, sem remover nada.
+- **Atualização automática:** o `--update` (updater) não passa pela conferência da senha. Quem já tem o cliente completo atualiza sem digitar nada. Depois da atualização, instalar de novo ou desinstalar passa a pedir a senha.
+
+O Suporte (instalador e portátil) continua sem senha de administrador.
+
+```powershell
+$env:GLOBALPAC_ADMIN_PASSWORD = Read-Host "Senha de admin Globalpac"
+.\Globalpac-{versão}-x86_64.exe --silent-install
+Remove-Item Env:GLOBALPAC_ADMIN_PASSWORD
+```
+
 ## Agenda e console da equipe
 
 A agenda (Address Book) e o login de conta continuam desligados neste programa. No RustDesk, a agenda e a console web de frota dependem do **RustDesk Server Pro** (API/console), não só do hbbs/hbbr de código aberto. Fica como próximo passo: avaliar a console Pro da equipe, apontar o `api-server` e só então ligar a agenda no Conecta. Esta entrega não implementa isso.

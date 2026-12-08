@@ -138,6 +138,11 @@ pub fn globalpac_is_acesso() -> bool {
             .unwrap_or(false)
 }
 
+// Senha de admin para instalar e desinstalar: o Acesso (Conecta) e o cliente completo (TI). O Suporte nao pede.
+pub fn globalpac_requires_admin_password() -> bool {
+    !globalpac_is_suporte()
+}
+
 // Nome proprio do Suporte e do Acesso: separam IPC, config, log, registro e servico.
 pub fn globalpac_apply_app_name() {
     if globalpac_is_suporte() {
@@ -370,7 +375,7 @@ fn globalpac_check_admin(password: Option<String>, context: &str) -> bool {
 // Tira o marcador da senha das opcoes e, no Acesso, recusa se a senha de admin nao conferir.
 pub fn globalpac_acesso_install_gate(options: &str) -> ResultType<String> {
     let (rest, from_options) = crate::globalpac_auth::take_options_token(options);
-    if !globalpac_is_acesso() {
+    if !globalpac_requires_admin_password() {
         return Ok(rest);
     }
     let args: Vec<String> = std::env::args().collect();
@@ -386,7 +391,7 @@ pub fn globalpac_acesso_install_gate(options: &str) -> ResultType<String> {
 pub fn globalpac_main_get_common(key: &str) -> Option<String> {
     let hex = key.strip_prefix(crate::globalpac_auth::CHECK_KEY)?;
     let password = crate::globalpac_auth::hex_decode(hex);
-    Some((globalpac_is_acesso() && globalpac_check_admin(password, "conferencia na tela")).to_string())
+    Some((globalpac_requires_admin_password() && globalpac_check_admin(password, "conferencia na tela")).to_string())
 }
 
 fn globalpac_set_permanent_password_authorized(admin: &str, password: &str) -> ResultType<()> {
@@ -423,13 +428,17 @@ pub fn globalpac_unwrap_permanent_password(value: String) -> Option<(String, boo
 // Depois do --silent-install do Acesso. A senha de admin ja foi conferida no install_me.
 // Saida: 0 ok, 1 falha na instalacao, 3 senha de admin incorreta, 4 falha ao gravar a senha da TI.
 pub fn globalpac_acesso_after_silent_install(args: &[String], res: &ResultType<()>) {
-    if !globalpac_is_acesso() {
+    if !globalpac_requires_admin_password() {
         return;
     }
     if let Err(err) = res {
         println!("Falha na instalacao: {err}");
         let denied = GLOBALPAC_ADMIN_DENIED.load(std::sync::atomic::Ordering::SeqCst);
         std::process::exit(if denied { 3 } else { 1 });
+    }
+    // Cliente completo (TI): so a saida em caso de falha; nada de senha de conexao.
+    if !globalpac_is_acesso() {
+        return;
     }
     if let Some(password) = crate::globalpac_auth::password_from_args(args) {
         let admin = globalpac_admin_password_input(args).unwrap_or_default();
@@ -568,7 +577,7 @@ fn globalpac_prompt_admin_password() -> Option<String> {
 // --uninstall (atalho, "Desinstalar" do Windows e linha de comando) no Acesso.
 #[cfg(windows)]
 pub fn globalpac_acesso_uninstall_allowed(args: &[String]) -> bool {
-    if !globalpac_is_acesso() {
+    if !globalpac_requires_admin_password() {
         return true;
     }
     let password = globalpac_admin_password_input(args).or_else(globalpac_prompt_admin_password);
@@ -920,7 +929,7 @@ if ($installHash) {
 } elseif ($env:GLOBALPAC_REQUIRE_INSTALL_HASH -eq "1") {
     throw "Secret GLOBALPAC_INSTALL_PASSWORD_HASH ausente: este build exige a senha de admin do Acesso"
 } else {
-    Write-Warning "GLOBALPAC_INSTALL_PASSWORD_HASH ausente: o Acesso deste build recusa toda instalacao."
+    Write-Warning "GLOBALPAC_INSTALL_PASSWORD_HASH ausente: o Acesso e o cliente completo deste build recusam toda instalacao."
 }
 
 # install_me: confere a senha de admin no Acesso (silent e tela) e tira o marcador das opcoes.
@@ -943,25 +952,25 @@ Replace-Once -Path (Join-Root "src\flutter_ffi.rs") -Old 'pub fn main_get_common
 # Tela de instalacao do Acesso: campo da senha de admin.
 $installPage = Join-Root "flutter\lib\desktop\pages\install_page.dart"
 Replace-Once -Path $installPage -Old 'class _InstallPageBody extends StatefulWidget {' -New ("String _globalpacHex(String value) =>`n    utf8.encode(value).map((b) => b.toRadixString(16).padLeft(2, '0')).join();`n`nclass _InstallPageBody extends StatefulWidget {")
-Replace-Once -Path $installPage -Old 'final RxBool printer = false.obs;' -New ("final RxBool printer = false.obs;`n  final TextEditingController globalpacAdmin = TextEditingController();`n  final bool globalpacAcesso = bind.mainGetAppNameSync().contains('Acesso');")
+Replace-Once -Path $installPage -Old 'final RxBool printer = false.obs;' -New ("final RxBool printer = false.obs;`n  final TextEditingController globalpacAdmin = TextEditingController();`n  final String globalpacAppName = bind.mainGetAppNameSync();`n  final bool globalpacAcesso = globalpacAppName.contains('Acesso');`n  final bool globalpacAdminRequired = !globalpacAppName.contains('Suporte');")
 $adminField = @'
-if (globalpacAcesso)
+if (globalpacAdminRequired)
                 TextField(
                   controller: globalpacAdmin,
                   obscureText: true,
                   autofocus: true,
                   decoration: InputDecoration(
                     labelText: 'Senha de administrador Globalpac',
-                    helperText: 'Obrigatória para instalar o Globalpac Conecta',
+                    helperText: globalpacAcesso ? 'Obrigatória para instalar o Globalpac Conecta' : 'Obrigatória para instalar o Globalpac',
                   ),
                 ).marginOnly(bottom: 2 * em),
               Option(startmenu, label: 'Create start menu shortcuts')
 '@
 Replace-Once -Path $installPage -Old "Option(startmenu, label: 'Create start menu shortcuts')" -New ($adminField.Replace("`r`n", "`n").TrimEnd())
-Replace-Once -Path $installPage -Old "if (printer.value) args += ' printer';" -New ("if (printer.value) args += ' printer';`n      if (globalpacAcesso) args += ' globalpac-admin=`${_globalpacHex(globalpacAdmin.text)}';")
+Replace-Once -Path $installPage -Old "if (printer.value) args += ' printer';" -New ("if (printer.value) args += ' printer';`n      if (globalpacAdminRequired) args += ' globalpac-admin=`${_globalpacHex(globalpacAdmin.text)}';")
 $adminCheck = @'
 final installPath = controller.text;
-    if (globalpacAcesso) {
+    if (globalpacAdminRequired) {
       final ok = await bind.mainGetCommon(
           key: 'globalpac-check-admin=${_globalpacHex(globalpacAdmin.text)}');
       if (ok != 'true') {

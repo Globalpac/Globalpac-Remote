@@ -2,6 +2,10 @@
 
 Versão do cliente Globalpac (a base do RustDesk continua na tag indicada no `NOTICE.md` e em `RUSTDESK_REF`). A versão publicada está em `env.VERSION` nos workflows `windows.yml` e `release.yml`, não num arquivo `VERSION`.
 
+## Não publicado
+
+Cliente completo da TI (`Globalpac-{versão}-x86_64.exe`): instalar (silencioso e pela tela) e desinstalar passam a exigir a senha de administrador, conferida contra o mesmo hash `GLOBALPAC_INSTALL_PASSWORD_HASH` do Conecta. Na instalação silenciosa, senha ausente ou errada sai com código `3`. A atualização automática (`--update`) não pede a senha; depois dela, desinstalar o cliente completo passa a pedir. O Suporte (instalador e portátil) continua sem senha. A versão não muda.
+
 ## 1.5.12
 
 Globalpac Conecta: troca da senha de administrador. O build passa a usar o hash novo do secret `GLOBALPAC_INSTALL_PASSWORD_HASH`. Nos PCs que já têm o Conecta, a senha nova passa a valer depois que o updater instala a 1.5.12. Até lá, vale a senha antiga. O update não pede senha. A senha de conexão de cada máquina não muda. O código não muda. `docs/acesso.md` ganha o passo a passo pra gerar o hash no Windows, sem WSL.

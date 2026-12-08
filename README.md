@@ -149,7 +149,7 @@ Quem também tem o cliente completo (Programa de TI) no computador do funcionár
 1. Abra Configurações do Windows, Aplicativos.
 2. Desinstale o que se chama **RustDesk-Globalpac** (o cliente completo, sem a palavra Acesso e sem o nome Conecta).
 3. Não desinstale **RustDesk-Globalpac-Acesso** nem **Globalpac Conecta**.
-4. O cliente completo não pede a senha de administrador do Conecta. Confirme a remoção e deixe o Conecta instalado.
+4. O cliente completo também pede a senha de administrador para desinstalar (a mesma do Conecta) a partir da versão que traz essa mudança. Confirme a remoção e deixe o Conecta instalado.
 
 ## Estrutura
 
