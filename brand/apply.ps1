@@ -857,12 +857,180 @@ $loginDialog = Join-Root "flutter\lib\common\widgets\login.dart"
 Replace-Once -Path $loginDialog -Old "Future<bool?> loginDialog() {" -New "Future<bool?> loginDialog() { return Future.value(null); }`n`nFuture<bool?> loginDialogUnusedGlobalpac() {"
 Replace-Once -Path $flutterCommon -Old 'translate("powered_by_me"),' -New '"Desenvolvido por Globalpac",'
 
+# --- Previa da tela antes de conectar (#20) ---
+# A logica pura (pedido, situacao, tamanho, JPEG, URL) fica em brand/rust/src/globalpac_preview.rs.
+# Aqui ficam so a captura GDI e o envio. Quem roda isto e o processo --server, que o
+# servico SYSTEM ja abre na sessao do usuario; por isso nao precisa de outro helper.
+$previewGlue = @'
+// Previa da tela (#20). So o Conecta responde. Uma captura por pedido, nada em disco.
+pub fn globalpac_preview_handle(request: Value, heartbeat_url: String) {
+    use std::sync::atomic::Ordering;
+    if !globalpac_is_acesso() {
+        return;
+    }
+    let Some(pedido) = crate::globalpac_preview::Request::parse(
+        request.get("nonce").and_then(|v| v.as_str()),
+        request.get("largura").and_then(|v| v.as_u64()),
+        request.get("qualidade").and_then(|v| v.as_u64()),
+    ) else {
+        hbb_common::log::warn!("Globalpac: pedido de previa invalido");
+        return;
+    };
+    let Some(url) = crate::globalpac_preview::response_url(&heartbeat_url) else {
+        hbb_common::log::warn!("Globalpac: previa sem URL segura de resposta");
+        return;
+    };
+    if crate::globalpac_preview::BUSY.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    std::thread::spawn(move || {
+        let body = globalpac_preview_body(&pedido);
+        if let Err(err) = post_request_sync(url, body, "") {
+            hbb_common::log::warn!("Globalpac: previa nao enviada: {err}");
+        } else {
+            hbb_common::log::info!("Globalpac: previa enviada ao Console");
+        }
+        crate::globalpac_preview::BUSY.store(false, Ordering::SeqCst);
+    });
+}
+
+fn globalpac_preview_body(pedido: &crate::globalpac_preview::Request) -> String {
+    let (locked, prelogin, idle) = globalpac_preview_state();
+    let situacao = crate::globalpac_preview::situacao(locked, prelogin, idle);
+    let mut v = json!({
+        "id": Config::get_id(),
+        "uuid": encode64(hbb_common::get_uuid()),
+        "nonce": pedido.nonce,
+        "situacao": situacao.as_str(),
+    });
+    if let Some(idle) = idle {
+        v["ocioso_s"] = json!(idle);
+    }
+    if situacao.captura() {
+        match globalpac_preview_jpeg(pedido.width, pedido.quality) {
+            Ok(jpeg) => v["jpeg"] = json!(hbb_common::base64::encode(&jpeg)),
+            Err(err) => v["erro"] = json!(err),
+        }
+    }
+    v.to_string()
+}
+
+#[cfg(windows)]
+fn globalpac_preview_state() -> (bool, bool, Option<u64>) {
+    use winapi::um::winuser::{GetLastInputInfo, LASTINPUTINFO};
+    let locked = crate::platform::is_locked();
+    let prelogin = crate::platform::is_prelogin();
+    let mut info = LASTINPUTINFO {
+        cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
+        dwTime: 0,
+    };
+    let idle = unsafe {
+        if GetLastInputInfo(&mut info) != 0 {
+            let now = winapi::um::sysinfoapi::GetTickCount();
+            Some((now.wrapping_sub(info.dwTime) / 1000) as u64)
+        } else {
+            None
+        }
+    };
+    (locked, prelogin, idle)
+}
+
+#[cfg(not(windows))]
+fn globalpac_preview_state() -> (bool, bool, Option<u64>) {
+    (false, false, None)
+}
+
+// Tela principal reduzida direto pelo GDI (StretchBlt HALFTONE), sem passar pelo
+// servico de video: nao abre sessao, nao mexe no DXGI de uma conexao aberta.
+#[cfg(windows)]
+fn globalpac_preview_jpeg(width: u32, quality: u8) -> Result<Vec<u8>, String> {
+    use std::ptr::null_mut;
+    use winapi::um::wingdi::{
+        CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits,
+        SelectObject, SetBrushOrgEx, SetStretchBltMode, StretchBlt, BITMAPINFO,
+        BITMAPINFOHEADER, BI_RGB, CAPTUREBLT, DIB_RGB_COLORS, HALFTONE, SRCCOPY,
+    };
+    use winapi::um::winuser::{GetDC, GetSystemMetrics, ReleaseDC, SM_CXSCREEN, SM_CYSCREEN};
+    crate::platform::try_change_desktop();
+    unsafe {
+        let sw = GetSystemMetrics(SM_CXSCREEN);
+        let sh = GetSystemMetrics(SM_CYSCREEN);
+        if sw <= 0 || sh <= 0 {
+            return Err("tela sem tamanho".to_owned());
+        }
+        let (w, h) = crate::globalpac_preview::scaled_size(sw as u32, sh as u32, width);
+        let screen = GetDC(null_mut());
+        if screen.is_null() {
+            return Err("sem acesso a tela".to_owned());
+        }
+        let mem = CreateCompatibleDC(screen);
+        let bmp = if mem.is_null() {
+            null_mut()
+        } else {
+            CreateCompatibleBitmap(screen, w as i32, h as i32)
+        };
+        let mut out = Err("falha na captura".to_owned());
+        if !bmp.is_null() {
+            let old = SelectObject(mem, bmp as _);
+            SetStretchBltMode(mem, HALFTONE);
+            SetBrushOrgEx(mem, 0, 0, null_mut());
+            let copied = StretchBlt(
+                mem, 0, 0, w as i32, h as i32, screen, 0, 0, sw, sh, SRCCOPY | CAPTUREBLT,
+            );
+            // GetDIBits exige o bitmap fora do DC.
+            SelectObject(mem, old);
+            if copied != 0 {
+                let mut bmi: BITMAPINFO = std::mem::zeroed();
+                bmi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+                bmi.bmiHeader.biWidth = w as i32;
+                bmi.bmiHeader.biHeight = -(h as i32);
+                bmi.bmiHeader.biPlanes = 1;
+                bmi.bmiHeader.biBitCount = 32;
+                bmi.bmiHeader.biCompression = BI_RGB;
+                let mut bgra = vec![0u8; (w as usize) * (h as usize) * 4];
+                let lines = GetDIBits(
+                    mem,
+                    bmp,
+                    0,
+                    h,
+                    bgra.as_mut_ptr() as _,
+                    &mut bmi,
+                    DIB_RGB_COLORS,
+                );
+                if lines == h as i32 {
+                    if let Some(mut rgb) = crate::globalpac_preview::bgra_to_rgb(&bgra, w, h) {
+                        out = crate::globalpac_preview::encode_jpeg(&rgb, w, h, quality);
+                        rgb.fill(0);
+                    }
+                }
+                bgra.fill(0);
+            }
+            DeleteObject(bmp as _);
+        }
+        if !mem.is_null() {
+            DeleteDC(mem);
+        }
+        ReleaseDC(null_mut(), screen);
+        out
+    }
+}
+
+#[cfg(not(windows))]
+fn globalpac_preview_jpeg(_width: u32, _quality: u8) -> Result<Vec<u8>, String> {
+    Err("previa so no Windows".to_owned())
+}
+
+'@
+Replace-Once -Path $common -Old "fn read_custom_client_advanced_settings(" -New ($previewGlue.Replace("`r`n", "`n") + "fn read_custom_client_advanced_settings(")
+Replace-Once -Path (Join-Root "src\hbbs_http\sync.rs") -Old 'if rsp.remove("sysinfo").is_some() {' -New ("if let Some(previa) = rsp.remove(crate::globalpac_preview::HEARTBEAT_FIELD) {`n                            crate::common::globalpac_preview_handle(previa, url.clone());`n                        }`n                        " + 'if rsp.remove("sysinfo").is_some() {')
+
 # --- Senha de admin do Acesso (#17) ---
 # A logica pura fica em brand/rust/src/globalpac_auth.rs (testada com cargo test no CI).
 $authDst = Join-Root "src\globalpac_auth.rs"
 Copy-Item (Join-Path $brand "rust\src\globalpac_auth.rs") $authDst -Force
 Copy-Item (Join-Path $brand "rust\src\globalpac_update.rs") (Join-Root "src\globalpac_update.rs") -Force
-Replace-Once -Path (Join-Root "src\lib.rs") -Old "pub mod common;" -New "pub mod common;`npub mod globalpac_auth;`npub mod globalpac_update;"
+Copy-Item (Join-Path $brand "rust\src\globalpac_preview.rs") (Join-Root "src\globalpac_preview.rs") -Force
+Replace-Once -Path (Join-Root "src\lib.rs") -Old "pub mod common;" -New "pub mod common;`npub mod globalpac_auth;`npub mod globalpac_preview;`npub mod globalpac_update;"
 Replace-Once -Path (Join-Root "Cargo.toml") -Old 'sha2 = "0.10"' -New ('sha2 = "0.10"' + "`n" + 'argon2 = { version = "=0.5.3", default-features = false, features = ["alloc", "password-hash"] }')
 
 # O build usa cargo --locked: acrescenta o argon2 ao Cargo.lock sem re-resolver as outras dependencias.
@@ -1257,5 +1425,22 @@ Replace-Once -Path (Join-Root "src\platform\windows.rs") -Old @'
 
 # Notificacao de instalacao silenciosa usa o nome visivel.
 Replace-Once -Path (Join-Root "src\core_main.rs") -Old '.title(&config::APP_NAME.read().unwrap())' -New '.title(&crate::common::globalpac_display_name())'
+
+# Previa da tela no app da TI (#20): so o cliente completo. As telas ficam em brand\flutter (arquivos proprios);
+# aqui entram so as ancoras de uma linha na agenda. Suporte e Conecta ficam de fora no proprio Dart
+# (GlobalpacPreview.clienteCompleto) e no servidor (grupo TI + 2FA).
+$widgetsDir = Join-Root "flutter\lib\common\widgets"
+Copy-Item (Join-Path $brand "flutter\globalpac_preview.dart") (Join-Path $widgetsDir "globalpac_preview.dart") -Force
+Copy-Item (Join-Path $brand "flutter\globalpac_preview_ui.dart") (Join-Path $widgetsDir "globalpac_preview_ui.dart") -Force
+$peerCardDart = Join-Path $widgetsDir "peer_card.dart"
+Replace-Once -Path $peerCardDart -Old "import 'package:flutter_hbb/common/widgets/dialog.dart';" -New ("import 'package:flutter_hbb/common/widgets/dialog.dart';`nimport 'package:flutter_hbb/common/widgets/globalpac_preview_ui.dart';")
+Replace-Once -Path $peerCardDart -Old 'stateGlobal.isPortrait.isTrue ? _buildPortrait() : _buildLandscape());' -New 'stateGlobal.isPortrait.isTrue ? _buildPortrait() : _buildLandscape()).globalpacPrevia(widget.peer, widget.tab);'
+Replace-Once -Path $peerCardDart -Old 'menuItems.add(_existIn());' -New ("final globalpacPrevia = globalpacPreviewMenuItem(peer, super.menuPadding);`n    if (globalpacPrevia != null) menuItems.add(globalpacPrevia);`n    menuItems.add(_existIn());")
+$addressBookDart = Join-Path $widgetsDir "address_book.dart"
+Replace-Once -Path $addressBookDart -Old "import 'package:flutter_hbb/common/widgets/peers_view.dart';" -New ("import 'package:flutter_hbb/common/widgets/globalpac_preview_ui.dart';`nimport 'package:flutter_hbb/common/widgets/peers_view.dart';")
+Replace-Once -Path $addressBookDart -Old '_buildAbPermission(),' -New ("_buildAbPermission(),`n                    const GlobalpacPreviewChave(),")
+$abModelDart = Join-Root "flutter\lib\models\ab_model.dart"
+Replace-Once -Path $abModelDart -Old "import 'package:flutter_hbb/common/widgets/peers_view.dart';" -New ("import 'package:flutter_hbb/common/widgets/globalpac_preview.dart';`nimport 'package:flutter_hbb/common/widgets/peers_view.dart';")
+Replace-Once -Path $abModelDart -Old 'final u = Peer.fromJson(profile);' -New ("GlobalpacPreview.instance.lembrarMaquina(profile);`n                final u = Peer.fromJson(profile);")
 
 Write-Host "Marca Globalpac aplicada em $root"
