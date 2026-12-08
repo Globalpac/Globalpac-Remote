@@ -80,7 +80,7 @@ Remove-Item Env:GLOBALPAC_ADMIN_PASSWORD
 
 ## Agenda compartilhada e Console da TI
 
-A TI conecta no Conecta **sem digitar a senha** pela agenda (address book) compartilhada do [Globalpac Console](https://github.com/Globalpac/Globalpac-Remote-Console), em `https://rustdesk.globalpac.com.br:21114`. Refs [#19](https://github.com/Globalpac/Globalpac-Remote/issues/19).
+A TI conecta no Conecta **sem digitar a senha** pela agenda (address book) compartilhada do [Globalpac Console](https://github.com/Globalpac/Globalpac-Remote-Console), em `https://rustdesk.globalpac.com.br`. Refs [#19](https://github.com/Globalpac/Globalpac-Remote/issues/19).
 
 ### O que cada programa faz
 
@@ -90,7 +90,7 @@ A TI conecta no Conecta **sem digitar a senha** pela agenda (address book) compa
 | **Globalpac Conecta** (Acesso) | Sim, só para o preset | Desligadas. O funcionário não tem login | Heartbeat, dados da máquina e o preset da agenda |
 | **Globalpac-Suporte** | Não | Desligadas | Nada além do que já mandava |
 
-O endereço do Console está em `GLOBALPAC_API_SERVER` (`brand/apply.ps1`). É sempre HTTPS: a senha da máquina viaja no preset. O cliente tira a porta `:21114` de URL https, então o build liga `allow-https-21114`. O Console precisa responder HTTPS nessa porta.
+O endereço do Console está em `GLOBALPAC_API_SERVER` (`brand/apply.ps1`), e é só ele que muda pra apontar pra outro lugar. É sempre HTTPS, porque a senha da máquina viaja no preset. O nginx da VPS atende em 443 e repassa `/api` pro Console em `127.0.0.1:21114`, e a porta 21114 fica fechada pra fora.
 
 ### Como a máquina entra na agenda
 
@@ -122,4 +122,4 @@ Pré-requisitos no Console, uma vez só (veja a [doc do Console](https://github.
 6. Clique na máquina. A conexão abre **sem pedir senha e sem aceite do funcionário**.
 7. Confira os negativos: um usuário de fora do grupo TI não vê a agenda; o Conecta e o Suporte não mostram login de conta nem agenda; digitar o ID da máquina sem passar pela agenda continua pedindo a senha.
 
-Se a máquina não aparecer: confira se a agenda existe com o nome exato, se o PC alcança `https://rustdesk.globalpac.com.br:21114` e olhe **Auditoria > Console** (`preset_address_book_missing`).
+Se a máquina não aparecer: confira se a agenda existe com o nome exato, se o PC alcança `https://rustdesk.globalpac.com.br` e olhe **Auditoria > Console** (`preset_address_book_missing`).

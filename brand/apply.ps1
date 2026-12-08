@@ -294,10 +294,10 @@ pub fn globalpac_begin_auto_update(manually: bool, version: &str) -> bool {
     true
 }
 
-// Console da Globalpac (login da TI e address book compartilhado). HTTPS na porta do console:
-// o cliente tira o :21114 de URL https, entao o allow-https-21114 abaixo mantem a porta.
-// A senha do preset do address book viaja nesse canal, por isso nunca use http aqui.
-pub const GLOBALPAC_API_SERVER: &str = "https://rustdesk.globalpac.com.br:21114";
+// Console da Globalpac (login da TI e address book compartilhado), pelo nginx em 443
+// (/api -> 127.0.0.1:21114; a 21114 fica fechada pra fora). Para apontar pra outro endereco,
+// troque so esta constante. A senha do preset do address book viaja nesse canal: nunca use http.
+pub const GLOBALPAC_API_SERVER: &str = "https://rustdesk.globalpac.com.br";
 pub const GLOBALPAC_AB_NAME: &str = "Globalpac Conecta";
 
 pub fn globalpac_apply_server() {
@@ -310,10 +310,6 @@ pub fn globalpac_apply_server() {
     }
     // O Acesso precisa do api-server so para o heartbeat e o preset do address book (sem login).
     if ti_client || globalpac_is_acesso() {
-        config::BUILTIN_SETTINGS
-            .write()
-            .unwrap()
-            .insert("allow-https-21114".to_owned(), "Y".to_owned());
         config::Config::set_option("api-server".to_owned(), GLOBALPAC_API_SERVER.to_owned());
     }
     config::LocalConfig::set_option("disable-group-panel".to_owned(), "Y".to_owned());
