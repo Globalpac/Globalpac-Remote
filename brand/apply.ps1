@@ -1426,4 +1426,21 @@ Replace-Once -Path (Join-Root "src\platform\windows.rs") -Old @'
 # Notificacao de instalacao silenciosa usa o nome visivel.
 Replace-Once -Path (Join-Root "src\core_main.rs") -Old '.title(&config::APP_NAME.read().unwrap())' -New '.title(&crate::common::globalpac_display_name())'
 
+# Previa da tela no app da TI (#20): so o cliente completo. As telas ficam em brand\flutter (arquivos proprios);
+# aqui entram so as ancoras de uma linha na agenda. Suporte e Conecta ficam de fora no proprio Dart
+# (GlobalpacPreview.clienteCompleto) e no servidor (grupo TI + 2FA).
+$widgetsDir = Join-Root "flutter\lib\common\widgets"
+Copy-Item (Join-Path $brand "flutter\globalpac_preview.dart") (Join-Path $widgetsDir "globalpac_preview.dart") -Force
+Copy-Item (Join-Path $brand "flutter\globalpac_preview_ui.dart") (Join-Path $widgetsDir "globalpac_preview_ui.dart") -Force
+$peerCardDart = Join-Path $widgetsDir "peer_card.dart"
+Replace-Once -Path $peerCardDart -Old "import 'package:flutter_hbb/common/widgets/dialog.dart';" -New ("import 'package:flutter_hbb/common/widgets/dialog.dart';`nimport 'package:flutter_hbb/common/widgets/globalpac_preview_ui.dart';")
+Replace-Once -Path $peerCardDart -Old 'stateGlobal.isPortrait.isTrue ? _buildPortrait() : _buildLandscape());' -New 'stateGlobal.isPortrait.isTrue ? _buildPortrait() : _buildLandscape()).globalpacPrevia(widget.peer, widget.tab);'
+Replace-Once -Path $peerCardDart -Old 'menuItems.add(_existIn());' -New ("final globalpacPrevia = globalpacPreviewMenuItem(peer, super.menuPadding);`n    if (globalpacPrevia != null) menuItems.add(globalpacPrevia);`n    menuItems.add(_existIn());")
+$addressBookDart = Join-Path $widgetsDir "address_book.dart"
+Replace-Once -Path $addressBookDart -Old "import 'package:flutter_hbb/common/widgets/peers_view.dart';" -New ("import 'package:flutter_hbb/common/widgets/globalpac_preview_ui.dart';`nimport 'package:flutter_hbb/common/widgets/peers_view.dart';")
+Replace-Once -Path $addressBookDart -Old '_buildAbPermission(),' -New ("_buildAbPermission(),`n                    const GlobalpacPreviewChave(),")
+$abModelDart = Join-Root "flutter\lib\models\ab_model.dart"
+Replace-Once -Path $abModelDart -Old "import 'package:flutter_hbb/common/widgets/peers_view.dart';" -New ("import 'package:flutter_hbb/common/widgets/globalpac_preview.dart';`nimport 'package:flutter_hbb/common/widgets/peers_view.dart';")
+Replace-Once -Path $abModelDart -Old 'final u = Peer.fromJson(profile);' -New ("GlobalpacPreview.instance.lembrarMaquina(profile);`n                final u = Peer.fromJson(profile);")
+
 Write-Host "Marca Globalpac aplicada em $root"

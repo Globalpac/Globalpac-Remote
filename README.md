@@ -135,9 +135,14 @@ Para testar:
 
 O passo a passo completo, o que o Console precisa ter antes e as conferências de segurança estão em [docs/acesso.md](docs/acesso.md#agenda-compartilhada-e-console-da-ti).
 
-### Prévia da tela (POC, em teste)
+### Prévia da tela no app da TI (POC, em teste)
 
-Em teste na [#20](https://github.com/Globalpac/Globalpac-Remote/issues/20), sem release. Na lista de dispositivos do [Globalpac Console](https://github.com/Globalpac/Globalpac-Remote-Console), a TI pede uma miniatura da tela (320 px) e a situação da máquina: em uso, ociosa, tela bloqueada ou ninguém logado. O Conecta tira **uma** captura por pedido, só quando a TI pede, e não manda imagem com a tela bloqueada. A imagem não fica salva na máquina, no servidor nem no Console. Só o grupo da TI, com 2FA, vê a prévia, e cada pedido fica na auditoria (quem, quando e qual máquina). Isso está dentro do que o termo de ciência já diz: a TI pode ver a tela sem alguém na frente do computador. Arquitetura, custo, riscos e o passo a passo de teste estão em [docs/previa-tela.md](docs/previa-tela.md).
+Em teste na [#20](https://github.com/Globalpac/Globalpac-Remote/issues/20), sem release. No app **Globalpac** da TI (o cliente completo), a agenda mostra a **situação** e uma **miniatura da tela** de cada máquina com o Conecta, em dois modos:
+
+- **Miniatura automática:** um quadradinho no cartão, atualizado a cada 15 s, só nos cartões visíveis (até 12 por vez), parado com o app minimizado ou sem foco. Vem **desligada**; cada pessoa da TI liga a sua na chave **Miniatura automática**, no painel da agenda, e a escolha fica salva no app.
+- **Clique:** o item **Prévia** no menu do cartão abre uma janela com a imagem e a situação.
+
+O Conecta tira **uma** captura por pedido e não manda imagem com a tela bloqueada. A imagem não fica salva na máquina, no servidor, no Console nem no app (só na memória). Só o grupo da TI, com 2FA, vê, conferido no servidor a cada pedido. A auditoria grava cada pedido do clique; no automático grava **um evento ao ligar e outro ao desligar**, com a contagem de capturas, e nenhum por captura. O Suporte e o Conecta não mostram nada disso. Arquitetura, custo, riscos e o passo a passo de teste estão em [docs/previa-tela.md](docs/previa-tela.md).
 
 ### Desinstalar e parar o serviço (senha de administrador)
 
@@ -172,12 +177,12 @@ Quem também tem o cliente completo (Programa de TI) no computador do funcionár
 
 ```text
 .
-├── brand/                 # marca aplicada sobre o RustDesk (apply.ps1, ícones, logo, auth e prévia em Rust)
+├── brand/                 # marca aplicada sobre o RustDesk (apply.ps1, ícones, logo, auth e prévia em Rust, telas da prévia em Flutter)
 ├── assets/readme/         # banner e botões deste README (SVG) e o gerador deles
 ├── docs/
 │   ├── acesso.md          # Conecta: instalação silenciosa, senha de conexão, hash Argon2id, agenda
 │   ├── compilar.md        # base RustDesk, o que a marca muda, workflows, versão e release
-│   └── previa-tela.md     # prévia da tela antes de conectar (POC da #20)
+│   └── previa-tela.md     # prévia da tela no app da TI (POC da #20)
 ├── .github/workflows/     # windows.yml, linux.yml, release.yml, upstream.yml, brand-tests.yml
 ├── CHANGELOG.md           # histórico de versões
 ├── NOTICE.md              # origem do código e licença (AGPL-3.0)

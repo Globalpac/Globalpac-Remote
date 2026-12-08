@@ -72,6 +72,74 @@ mod apply_ps1 {
         assert!(!ps1.contains("if (globalpacAcesso)\n                TextField("));
     }
 
+    /// Previa no app da TI (#20): telas em brand/flutter, poucas ancoras de uma linha,
+    /// so no cliente completo, e a imagem nunca vai para o disco.
+    #[test]
+    fn previa_no_app_da_ti_so_no_cliente_completo_e_sem_gravar_imagem() {
+        let ps1 = include_str!("../../apply.ps1");
+        let servico = include_str!("../../flutter/globalpac_preview.dart");
+        let tela = include_str!("../../flutter/globalpac_preview_ui.dart");
+
+        // Arquivos proprios copiados, e as ancoras de uma linha na agenda.
+        assert!(ps1.contains(r#"flutter\globalpac_preview.dart"#));
+        assert!(ps1.contains(r#"flutter\globalpac_preview_ui.dart"#));
+        for ancora in [
+            ".globalpacPrevia(widget.peer, widget.tab);",
+            "globalpacPreviewMenuItem(peer, super.menuPadding)",
+            "const GlobalpacPreviewChave(),",
+            "GlobalpacPreview.instance.lembrarMaquina(profile);",
+        ] {
+            assert_eq!(ps1.matches(ancora).count(), 1, "{ancora}");
+        }
+        // Ancoras de uma linha so: assim o checkout com CRLF do Windows nao quebra.
+        let bloco = ps1
+            .split_once("# Previa da tela no app da TI")
+            .expect("bloco da previa no app")
+            .1;
+        for linha in bloco.lines().filter(|l| l.starts_with("Replace-Once")) {
+            assert!(!linha.contains("@'"), "{linha}");
+        }
+
+        // Nao aparece no Suporte nem no Conecta.
+        assert!(servico.contains("!nome.contains('Suporte') && !nome.contains('Acesso')"));
+        assert!(servico.contains("if (isWeb || !isDesktop) return false;"));
+        for peca in [&servico, &tela] {
+            // A tela so existe se clienteCompleto, e o cartao so na agenda.
+            assert!(peca.contains("clienteCompleto"));
+        }
+        assert!(tela.contains("widget.tab == PeerTabIndex.ab && GlobalpacPreview.clienteCompleto"));
+
+        // Regras do modo automatico: desligado, 15 s, 12 cartoes, so com foco, so visiveis.
+        assert!(servico.contains("final RxBool automatico = false.obs;"));
+        assert!(servico.contains("globalpacPreviewIntervaloS = 15;"));
+        assert!(servico.contains("globalpacPreviewMaxCartoes = 12;"));
+        assert!(servico.contains("_appAtivo = state == AppLifecycleState.resumed;"));
+        assert!(servico.contains("!alvo.visivel"));
+        assert!(servico.contains("if (lista.length >= globalpacPreviewMaxCartoes) break;"));
+        // Cada pessoa liga a sua: a opcao salva e por conta.
+        assert!(servico.contains("'$globalpacPreviewOptionPrefix-$_conta'"));
+
+        // A imagem fica so na memoria: nada de disco, nada de opcao, nada de log.
+        for peca in [&servico, &tela] {
+            for proibido in [
+                "dart:io",
+                "File(",
+                "writeAsBytes",
+                "SharedPreferences",
+                "getTemporaryDirectory",
+                "debugPrint(",
+                "print(",
+            ] {
+                assert!(!peca.contains(proibido), "{proibido}");
+            }
+        }
+        // A unica opcao gravada e a chave liga/desliga.
+        assert_eq!(servico.matches("mainSetLocalOption").count(), 1);
+        assert!(servico.contains("value: ligar ? 'Y' : 'N'"));
+        // Modo clique audita pelo servidor: manda o modo e usa o pedido avulso.
+        assert!(servico.contains("{'modo': 'clique'}"));
+    }
+
     /// Previa da tela (#20): o apply.ps1 liga o modulo, o heartbeat e a captura.
     #[test]
     fn apply_liga_a_previa_so_no_conecta() {
