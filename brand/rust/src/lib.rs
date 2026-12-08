@@ -64,7 +64,10 @@ mod apply_ps1 {
         assert!(ps1.contains(
             "(globalpac_requires_admin_password() && globalpac_check_admin(password, \"conferencia na tela\"))"
         ));
-        assert!(ps1.contains("final bool globalpacAdminRequired = !globalpacAppName.contains('Suporte');"));
+        assert!(ps1.contains("bool get globalpacAdminRequired => !globalpacAppName.contains('Suporte');"));
+        // Getters, e nao inicializadores de campo: ler outro campo ali e erro de compilacao do Dart.
+        assert!(!ps1.contains("final bool globalpacAcesso = globalpacAppName"));
+        assert!(!ps1.contains("final bool globalpacAdminRequired = globalpacAppName"));
         assert!(!ps1.contains("if (globalpacAcesso)\n                TextField("));
     }
 }

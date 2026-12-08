@@ -986,7 +986,7 @@ Replace-Once -Path (Join-Root "src\flutter_ffi.rs") -Old 'pub fn main_get_common
 # Tela de instalacao do Acesso: campo da senha de admin.
 $installPage = Join-Root "flutter\lib\desktop\pages\install_page.dart"
 Replace-Once -Path $installPage -Old 'class _InstallPageBody extends StatefulWidget {' -New ("String _globalpacHex(String value) =>`n    utf8.encode(value).map((b) => b.toRadixString(16).padLeft(2, '0')).join();`n`nclass _InstallPageBody extends StatefulWidget {")
-Replace-Once -Path $installPage -Old 'final RxBool printer = false.obs;' -New ("final RxBool printer = false.obs;`n  final TextEditingController globalpacAdmin = TextEditingController();`n  final String globalpacAppName = bind.mainGetAppNameSync();`n  final bool globalpacAcesso = globalpacAppName.contains('Acesso');`n  final bool globalpacAdminRequired = !globalpacAppName.contains('Suporte');")
+Replace-Once -Path $installPage -Old 'final RxBool printer = false.obs;' -New ("final RxBool printer = false.obs;`n  final TextEditingController globalpacAdmin = TextEditingController();`n  final String globalpacAppName = bind.mainGetAppNameSync();`n  bool get globalpacAcesso => globalpacAppName.contains('Acesso');`n  bool get globalpacAdminRequired => !globalpacAppName.contains('Suporte');")
 $adminField = @'
 if (globalpacAdminRequired)
                 TextField(
