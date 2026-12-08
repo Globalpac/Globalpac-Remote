@@ -2,9 +2,14 @@
 
 Versão do cliente Globalpac (a base do RustDesk continua na tag indicada no `NOTICE.md` e em `RUSTDESK_REF`). A versão publicada está em `env.VERSION` nos workflows `windows.yml` e `release.yml`, não num arquivo `VERSION`.
 
-## Não publicado
+## 1.5.13
 
-Cliente completo da TI (`Globalpac-{versão}-x86_64.exe`): instalar (silencioso e pela tela) e desinstalar passam a exigir a senha de administrador, conferida contra o mesmo hash `GLOBALPAC_INSTALL_PASSWORD_HASH` do Conecta. Na instalação silenciosa, senha ausente ou errada sai com código `3`. A atualização automática (`--update`) não pede a senha; depois dela, desinstalar o cliente completo passa a pedir. O Suporte (instalador e portátil) continua sem senha. A versão não muda.
+Primeira versão com o que entrou na `main` depois da 1.5.12. Quem já tem a 1.5.12 instalada recebe tudo pelo updater.
+
+- Conecta e agenda compartilhada ([#19](https://github.com/Globalpac/Globalpac-Remote/issues/19)): a máquina com o Conecta entra sozinha na agenda **Globalpac Conecta** do Console, e a TI conecta pelo cliente completo, com login e 2FA, sem digitar senha. Quem já tinha o Conecta troca a senha de conexão uma vez com `--password` e reinicia o PC (`docs/acesso.md`).
+- Cliente completo da TI ([#38](https://github.com/Globalpac/Globalpac-Remote/issues/38)): instalar (silencioso e pela tela) e desinstalar passam a exigir a senha de administrador, conferida contra o mesmo hash `GLOBALPAC_INSTALL_PASSWORD_HASH` do Conecta. Na instalação silenciosa, senha ausente ou errada sai com código `3`. A atualização automática (`--update`) não pede a senha; depois dela, desinstalar o cliente completo passa a pedir. O Suporte (instalador e portátil) continua sem senha.
+- Prévia da tela no app da TI, em teste ([#20](https://github.com/Globalpac/Globalpac-Remote/issues/20)): situação e miniatura da máquina com o Conecta, por clique ou automática (desligada por padrão). Só o grupo TI com 2FA vê; a imagem não é salva.
+- Build: correção da tela de instalação, que não compilava no Dart (#41).
 
 ## 1.5.12
 
