@@ -48,8 +48,10 @@ No Windows, sem WSL, use o Python com o `argon2-cffi`. O hash vai direto pro sec
 
 ```powershell
 py -m pip install --user argon2-cffi
-py -c "import argon2,getpass,sys; s=getpass.getpass('Senha nova: '); assert s==getpass.getpass('Repita: '), 'senhas diferentes'; sys.stdout.write(argon2.PasswordHasher(time_cost=3,memory_cost=65536,parallelism=1).hash(s))" | gh secret set GLOBALPAC_INSTALL_PASSWORD_HASH --repo Globalpac/Globalpac-Remote
+py -c "import argon2,getpass,subprocess; s=getpass.getpass('Senha nova: '); assert s==getpass.getpass('Repita: '), 'senhas diferentes'; h=argon2.PasswordHasher(time_cost=3,memory_cost=65536,parallelism=1).hash(s); subprocess.run(['gh','secret','set','GLOBALPAC_INSTALL_PASSWORD_HASH','--repo','Globalpac/Globalpac-Remote'],input=h.encode(),check=True); print('ok, hash com', len(h), 'caracteres')"
 ```
+
+Não use pipe (`py ... | gh secret set`). No PowerShell, o pipe entre dois programas recodifica o texto, então o secret chega diferente do hash e o build falha com "nao e um hash PHC Argon2id v19". Por isso o comando acima entrega o hash ao `gh` pelo próprio Python, em bytes. No fim ele mostra só o tamanho do hash, nunca o hash.
 
 Depois da troca, a senha nova só vale nos `.exe` de uma release nova. Nos PCs que já têm o Conecta, ela passa a valer quando o updater instalar essa versão, e até lá vale a antiga. O update não pede a senha de admin, e a senha de conexão de cada máquina não muda.
 
