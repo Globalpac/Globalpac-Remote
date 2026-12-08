@@ -34,12 +34,12 @@ O que `brand/apply.ps1` altera no código baixado do RustDesk:
 - servidor gravado: `rustdesk.globalpac.com.br` (em `libs/hbb_common/src/config.rs`)
 - chave pública do nosso hbbs (no mesmo ficheiro; se o hbbs mudar, troque o valor nesse patch)
 - rodapé **Desenvolvido por Globalpac**
-- conta, agenda e dispositivos desligados (a partir da 1.5.4)
+- conta e agenda desligadas no Suporte e no Conecta; ligadas só no cliente completo (Programa de TI), com `api-server` do Console em `https://rustdesk.globalpac.com.br:21114` ([#19](https://github.com/Globalpac/Globalpac-Remote/issues/19)). O Conecta grava o mesmo `api-server`, sem login de conta, só para entrar na agenda da TI
 - modo Suporte / Acesso conforme o nome do ficheiro, o marcador ou a variável de ambiente
 
 O pacote interno continua a chamar-se `rustdesk.exe`. Na instalação ele é renomeado para `RustDesk-Globalpac.exe`, que é o arquivo do atalho. O Suporte tem nome próprio, `RustDesk-Globalpac-Suporte`, com configuração, IPC e serviço separados, por isso convive com o cliente completo no mesmo PC. Ele instala em `C:\Program Files\RustDesk-Globalpac-Suporte` e permanece só com ID e senha. O cliente completo (Programa de TI) instala em `C:\Program Files\RustDesk-Globalpac`. O Conecta instala em `C:\Program Files\RustDesk-Globalpac-Acesso`. Não há certificado de assinatura, por isso o Windows SmartScreen avisa na primeira execução.
 
-Este cliente RustDesk não tem login de usuário. O SSO do Hermes não se aplica.
+O Suporte e o Conecta não têm login de conta. O cliente completo entra com a conta do Globalpac Console (usuário, senha e 2FA), não com o SSO do Hermes, que não se aplica.
 
 Artefatos:
 

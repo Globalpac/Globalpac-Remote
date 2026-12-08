@@ -294,11 +294,27 @@ pub fn globalpac_begin_auto_update(manually: bool, version: &str) -> bool {
     true
 }
 
+// Console da Globalpac (login da TI e address book compartilhado). HTTPS na porta do console:
+// o cliente tira o :21114 de URL https, entao o allow-https-21114 abaixo mantem a porta.
+// A senha do preset do address book viaja nesse canal, por isso nunca use http aqui.
+pub const GLOBALPAC_API_SERVER: &str = "https://rustdesk.globalpac.com.br:21114";
+pub const GLOBALPAC_AB_NAME: &str = "Globalpac Conecta";
+
 pub fn globalpac_apply_server() {
-    {
+    // Conta e address book so no cliente completo (Programa de TI). Suporte e Acesso ficam sem.
+    let ti_client = !globalpac_is_suporte() && !globalpac_is_acesso();
+    if !ti_client {
         let mut hard = config::HARD_SETTINGS.write().unwrap();
         hard.insert("disable-account".to_owned(), "Y".to_owned());
         hard.insert("disable-ab".to_owned(), "Y".to_owned());
+    }
+    // O Acesso precisa do api-server so para o heartbeat e o preset do address book (sem login).
+    if ti_client || globalpac_is_acesso() {
+        config::BUILTIN_SETTINGS
+            .write()
+            .unwrap()
+            .insert("allow-https-21114".to_owned(), "Y".to_owned());
+        config::Config::set_option("api-server".to_owned(), GLOBALPAC_API_SERVER.to_owned());
     }
     config::LocalConfig::set_option("disable-group-panel".to_owned(), "Y".to_owned());
     config::Config::set_option("allow-auto-update".to_owned(), "Y".to_owned());
@@ -322,6 +338,7 @@ pub fn globalpac_apply_incoming() {
         let mut hard = config::HARD_SETTINGS.write().unwrap();
         hard.insert("conn-type".to_owned(), "incoming".to_owned());
         hard.insert("disable-settings".to_owned(), "Y".to_owned());
+        hard.insert("disable-account".to_owned(), "Y".to_owned());
         hard.insert("disable-ab".to_owned(), "Y".to_owned());
         if globalpac_is_portatil() {
             hard.insert("disable-installation".to_owned(), "Y".to_owned());
@@ -488,6 +505,23 @@ pub fn globalpac_acesso_cli_password(args: &[String]) {
     }
 }
 
+// Address book compartilhado (#19): o servico envia os preset-address-book-* no sysinfo
+// (hbbs_http/sync.rs), sem conta logada, e o Console poe a maquina no address book com a senha.
+// A senha permanente fica so em hash, entao o texto puro so passa por aqui: ao gerar a senha
+// aleatoria e ao trocar a senha com a senha de admin. O valor nunca vai para log ou saida.
+pub fn globalpac_acesso_apply_ab_preset(password: &str) {
+    if !globalpac_is_acesso() || password.is_empty() {
+        return;
+    }
+    config::Config::set_option(
+        "preset-address-book-name".to_owned(),
+        GLOBALPAC_AB_NAME.to_owned(),
+    );
+    config::Config::set_option("preset-address-book-alias".to_owned(), whoami_hostname());
+    config::Config::set_option("preset-address-book-password".to_owned(), password.to_owned());
+    hbb_common::log::info!("Globalpac Acesso: preset do address book gravado (senha omitida)");
+}
+
 // No --server do Acesso: se a maquina ainda nao tem senha permanente, gera uma aleatoria e unica.
 pub fn globalpac_acesso_ensure_connection_password() {
     if !globalpac_is_acesso() || config::Config::has_permanent_password() {
@@ -499,6 +533,7 @@ pub fn globalpac_acesso_ensure_connection_password() {
     });
     if config::Config::set_permanent_password(&password) {
         hbb_common::log::info!("Globalpac Acesso: senha de conexao aleatoria gerada para esta maquina");
+        globalpac_acesso_apply_ab_preset(&password);
     } else {
         hbb_common::log::error!("Globalpac Acesso: falha ao gravar a senha de conexao aleatoria");
     }
@@ -944,7 +979,10 @@ Replace-Once -Path (Join-Root "src\core_main.rs") -Old '} else if args[0] == "--
 # IPC: no Acesso a senha permanente so muda com a senha de admin conferida pelo servidor.
 Replace-Regex-Once -Path (Join-Root "src\ipc.rs") `
     -Pattern '(\} else if name == "permanent-password" \{\r?\n)([ \t]*)if Config::is_disable_change_permanent_password\(\) \{' `
-    -Replacement ('$1$2let globalpac_password = crate::common::globalpac_unwrap_permanent_password(value);' + "`n" + '$2let globalpac_authorized = globalpac_password.as_ref().map(|p| p.1).unwrap_or(false);' + "`n" + '$2let value = globalpac_password.as_ref().map(|p| p.0.clone()).unwrap_or_default();' + "`n" + '$2if globalpac_password.is_none() || (Config::is_disable_change_permanent_password() && !globalpac_authorized) {')
+    -Replacement ('$1$2let globalpac_password = crate::common::globalpac_unwrap_permanent_password(value);' + "`n" + '$2let globalpac_authorized = globalpac_password.as_ref().map(|p| p.1).unwrap_or(false);' + "`n" + '$2let value = globalpac_password.as_ref().map(|p| p.0.clone()).unwrap_or_default();' + "`n" + '$2let globalpac_preset_password = value.clone();' + "`n" + '$2if globalpac_password.is_none() || (Config::is_disable_change_permanent_password() && !globalpac_authorized) {')
+
+# Trocou a senha com a senha de admin: regrava a senha do preset do address book (Acesso).
+Replace-Once -Path (Join-Root "src\ipc.rs") -Old 'let ack = if updated { "Y" } else { "N" }.to_owned();' -New ("if updated && globalpac_authorized {`n                        crate::common::globalpac_acesso_apply_ab_preset(&globalpac_preset_password);`n                    }`n                    " + 'let ack = if updated { "Y" } else { "N" }.to_owned();')
 
 # Conferencia da senha pela tela de instalacao (sem gravar nada).
 Replace-Once -Path (Join-Root "src\flutter_ffi.rs") -Old 'pub fn main_get_common(key: String) -> String {' -New ("pub fn main_get_common(key: String) -> String {`n    if let Some(globalpac) = crate::common::globalpac_main_get_common(&key) {`n        return globalpac;`n    }")

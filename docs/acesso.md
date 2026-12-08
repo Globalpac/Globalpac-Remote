@@ -9,7 +9,7 @@ A saída para um Suporte já funciona: este programa não trava em só receber c
 Desde a 1.5.8, instalar o Conecta exige a **senha de administrador Globalpac**. Ela é diferente da senha de conexão:
 
 - **Senha de administrador**: só a TI conhece. O `.exe` traz apenas um hash Argon2id dela (vindo do secret `GLOBALPAC_INSTALL_PASSWORD_HASH` do GitHub Actions), nunca a senha. Senha errada ou ausente = instalação recusada, sem gravar nada.
-- **Senha de conexão**: na primeira subida do serviço, cada máquina gera uma senha forte, aleatória e única. Ela não aparece na tela, na saída nem no log. A forma de a TI usar essa senha sem digitar fica para a [#19](https://github.com/Globalpac/Globalpac-Remote/issues/19) (address book do console). Até lá, a TI pode definir a senha de conexão de forma controlada, sempre com a senha de admin.
+- **Senha de conexão**: na primeira subida do serviço, cada máquina gera uma senha forte, aleatória e única. Ela não aparece na tela, na saída nem no log. A TI usa essa senha sem digitar pela agenda compartilhada do Console (seção [Agenda compartilhada e Console da TI](#agenda-compartilhada-e-console-da-ti), [#19](https://github.com/Globalpac/Globalpac-Remote/issues/19)). A TI também pode definir a senha de conexão de forma controlada, sempre com a senha de admin.
 
 Instalação silenciosa, em um prompt elevado. Passe a senha de admin pela variável `GLOBALPAC_ADMIN_PASSWORD`, que não fica salva na linha de comando do processo:
 
@@ -78,6 +78,48 @@ $env:GLOBALPAC_ADMIN_PASSWORD = Read-Host "Senha de admin Globalpac"
 Remove-Item Env:GLOBALPAC_ADMIN_PASSWORD
 ```
 
-## Agenda e console da equipe
+## Agenda compartilhada e Console da TI
 
-A agenda (Address Book) e o login de conta continuam desligados neste programa. No RustDesk, a agenda e a console web de frota dependem do **RustDesk Server Pro** (API/console), não só do hbbs/hbbr de código aberto. Fica como próximo passo: avaliar a console Pro da equipe, apontar o `api-server` e só então ligar a agenda no Conecta. Esta entrega não implementa isso.
+A TI conecta no Conecta **sem digitar a senha** pela agenda (address book) compartilhada do [Globalpac Console](https://github.com/Globalpac/Globalpac-Remote-Console), em `https://rustdesk.globalpac.com.br:21114`. Refs [#19](https://github.com/Globalpac/Globalpac-Remote/issues/19).
+
+### O que cada programa faz
+
+| Programa | `api-server` do Console | Conta e agenda na tela | O que manda ao Console |
+|---|---|---|---|
+| **Globalpac** (cliente completo, Programa de TI) | Sim | Ligadas. A TI entra com usuário, senha e 2FA | Heartbeat e dados da máquina |
+| **Globalpac Conecta** (Acesso) | Sim, só para o preset | Desligadas. O funcionário não tem login | Heartbeat, dados da máquina e o preset da agenda |
+| **Globalpac-Suporte** | Não | Desligadas | Nada além do que já mandava |
+
+O endereço do Console está em `GLOBALPAC_API_SERVER` (`brand/apply.ps1`). É sempre HTTPS: a senha da máquina viaja no preset. O cliente tira a porta `:21114` de URL https, então o build liga `allow-https-21114`. O Console precisa responder HTTPS nessa porta.
+
+### Como a máquina entra na agenda
+
+No RustDesk 1.5.3 o preset não depende de conta logada. O serviço (`--server`) manda o heartbeat e o `sysinfo` para o `api-server` (`src/hbbs_http/sync.rs`) e inclui `preset-address-book-name`, `-alias` e `-password`, lidos das opções do serviço. O Conecta grava essas opções assim:
+
+- `preset-address-book-name` = `Globalpac Conecta` (a agenda precisa existir no Console com esse nome);
+- `preset-address-book-alias` = nome do PC;
+- `preset-address-book-password` = a senha de conexão da máquina.
+
+A senha permanente fica só em hash, então o texto puro só é conhecido em dois momentos, e o preset é gravado neles: quando o serviço gera a senha aleatória (primeira subida, logo depois da instalação com a senha de admin validada) e quando a TI troca a senha com `--password` e a senha de admin. Nenhuma senha vai para o log nem para a saída. O servidor do Console põe a máquina na agenda e a TI conecta usando a senha guardada ali (o Console entrega o campo `password` a quem tem regra na agenda; ver a [doc do Console](https://github.com/Globalpac/Globalpac-Remote-Console/blob/main/backend/docs/agenda-compartilhada-ti.md)).
+
+O envio acontece quando o serviço sobe. Depois de trocar a senha com `--password`, a agenda só recebe a senha nova na próxima subida do serviço: reinicie o Windows do PC.
+
+**Quem já tem o Conecta instalado** (1.5.12 ou antes) já tem senha permanente, então o serviço não gera outra e o preset não é gravado sozinho. Depois de atualizar, a TI troca a senha uma vez com a senha de admin (`--password`, seção acima) e reinicia o PC.
+
+### O que fica no PC
+
+As três opções do preset ficam no arquivo de configuração do serviço, em texto puro, junto das demais opções (o cliente do RustDesk guarda assim). A senha é única por máquina, então ler esse arquivo não abre outras máquinas. O serviço roda na conta do sistema, então a pasta de configuração dele não deve ser legível por um usuário comum; essa permissão não foi conferida num Windows real.
+
+### Como a TI testa (cliente completo, 2FA e agenda)
+
+Pré-requisitos no Console, uma vez só (veja a [doc do Console](https://github.com/Globalpac/Globalpac-Remote-Console/blob/main/backend/docs/agenda-compartilhada-ti.md)): agenda compartilhada **Globalpac Conecta**, regra de leitura para o grupo TI, usuários da TI com 2FA configurado e obrigatório.
+
+1. Instale o build desta versão do Conecta num PC de teste (senha de admin). Se o PC já tinha o Conecta, rode o `--password` com a senha de admin e reinicie o PC.
+2. Espere alguns minutos. No Console, a máquina aparece na agenda **Globalpac Conecta** com o nome do PC como apelido.
+3. No computador da TI, instale o cliente completo **Globalpac** (arquivo `Globalpac-...exe`, sem Acesso e sem Suporte no nome).
+4. Abra o cliente e faça o login de conta com o usuário da TI, a senha e o código do 2FA.
+5. Abra a agenda **Globalpac Conecta**. A máquina aparece na lista.
+6. Clique na máquina. A conexão abre **sem pedir senha e sem aceite do funcionário**.
+7. Confira os negativos: um usuário de fora do grupo TI não vê a agenda; o Conecta e o Suporte não mostram login de conta nem agenda; digitar o ID da máquina sem passar pela agenda continua pedindo a senha.
+
+Se a máquina não aparecer: confira se a agenda existe com o nome exato, se o PC alcança `https://rustdesk.globalpac.com.br:21114` e olhe **Auditoria > Console** (`preset_address_book_missing`).
