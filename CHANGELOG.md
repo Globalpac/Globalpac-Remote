@@ -2,6 +2,10 @@
 
 Versão do cliente Globalpac (a base do RustDesk continua na tag indicada no `NOTICE.md` e em `RUSTDESK_REF`). A versão publicada está em `env.VERSION` nos workflows `windows.yml` e `release.yml`, não num arquivo `VERSION`.
 
+## 1.5.12
+
+Globalpac Conecta: troca da senha de administrador. O build passa a usar o hash novo do secret `GLOBALPAC_INSTALL_PASSWORD_HASH`. Nos PCs que já têm o Conecta, a senha nova passa a valer depois que o updater instala a 1.5.12. Até lá, vale a senha antiga. O update não pede senha. A senha de conexão de cada máquina não muda. O código não muda. `docs/acesso.md` ganha o passo a passo pra gerar o hash no Windows, sem WSL.
+
 ## 1.5.11
 
 Globalpac Conecta ([#24](https://github.com/Globalpac/Globalpac-Remote/issues/24)): o Acesso passa a ser o programa do funcionário. O nome visível (janela, atalho, menu Iniciar, Aplicativos e notificação do updater) é **Globalpac Conecta**. A janela do instalador, que nascia como "RustDesk-Globalpac-Acesso - Install", passa a "Globalpac Conecta - Instalar". Em Aplicativos, o nome e o Publisher também ficam "Globalpac Conecta"; a chave de desinstalação continua a técnica. A pasta `C:\Program Files\RustDesk-Globalpac-Acesso`, o serviço, o marcador `globalpac-acesso.txt`, o `APP_NAME` e os arquivos `Globalpac-Acesso-{versão}-x86_64.exe` e `Globalpac-Acesso-Setup.exe` não mudam, então quem já tem o Acesso atualiza no lugar. A saída para um Suporte (ID e senha temporária) já funcionava e continua; a senha permanente segue oculta. Quem também tem o cliente completo no PC do funcionário remove esse cliente na mão. O Suporte e o Programa de TI não mudam de papel.

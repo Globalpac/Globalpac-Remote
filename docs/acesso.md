@@ -44,6 +44,15 @@ Gere o hash Argon2id numa máquina de confiança, com parâmetros fortes (mínim
 read -rs SENHA && printf '%s' "$SENHA" | argon2 "$(openssl rand -base64 16)" -id -t 3 -m 16 -p 1 -e; unset SENHA
 ```
 
+No Windows, sem WSL, use o Python com o `argon2-cffi`. O hash vai direto pro secret e não aparece na tela (precisa do [GitHub CLI](https://cli.github.com/) logado com `gh auth login`):
+
+```powershell
+py -m pip install --user argon2-cffi
+py -c "import argon2,getpass,sys; s=getpass.getpass('Senha nova: '); assert s==getpass.getpass('Repita: '), 'senhas diferentes'; sys.stdout.write(argon2.PasswordHasher(time_cost=3,memory_cost=65536,parallelism=1).hash(s))" | gh secret set GLOBALPAC_INSTALL_PASSWORD_HASH --repo Globalpac/Globalpac-Remote
+```
+
+Depois da troca, a senha nova só vale nos `.exe` de uma release nova. Nos PCs que já têm o Conecta, ela passa a valer quando o updater instalar essa versão, e até lá vale a antiga. O update não pede a senha de admin, e a senha de conexão de cada máquina não muda.
+
 A senha precisa ser longa (frase de 5 palavras ou mais), porque o hash fica dentro do `.exe` e pode ser atacado offline. Trocar a senha exige uma release nova. Sem o secret, o build da `main` falha; em outros branches o Conecta sai recusando toda instalação.
 
 Pasta de instalação: `C:\Program Files\RustDesk-Globalpac-Acesso`. Nome interno e serviço: `RustDesk-Globalpac-Acesso`. Convive com o Suporte e com o cliente completo no mesmo PC.
