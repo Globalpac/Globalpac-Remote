@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 env:
-  RUSTDESK_REF: "1.5.3"
+  RUSTDESK_REF: "1.5.4"
   RUST_VERSION: "1.75"
   VERSION: "0.0.0-teste"
 
@@ -68,6 +68,10 @@ jobs:
           awk '/pub fn globalpac_apply_incoming/,/^}/' src/common.rs | grep -q '"disable-ab"'
           # nenhuma senha embutida no preset
           ! grep -q 'preset-address-book-password".to_owned(), "' src/common.rs
+          # a 1.5.4 tirou a senha do sysinfo; o Console precisa dela (#19)
+          grep -q 'v\[keys::OPTION_PRESET_ADDRESS_BOOK_PASSWORD\] = json!(ab_password);' src/hbbs_http/sync.rs
+          # a prévia usa a url depois do post_request do heartbeat
+          grep -q 'crate::post_request(url.clone(), v.to_string(), "").await;' src/hbbs_http/sync.rs
 
       - name: Conferir o nome visível sem RustDesk (#46)
         working-directory: rustdesk

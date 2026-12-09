@@ -8,14 +8,14 @@
 
 <p align="center">
   <b>Acesso remoto da Globalpac para o atendimento técnico.</b><br>
-  Cliente da Globalpac {{VERSION}}, baseado no RustDesk 1.5.3 (AGPL-3.0).<br>
+  Cliente da Globalpac {{VERSION}}, baseado no RustDesk 1.5.4 (AGPL-3.0).<br>
   Servidor gravado: rustdesk.globalpac.com.br
 </p>
 
 <p align="center">
   <a href="https://github.com/Globalpac/Globalpac-Remote/releases/latest"><img alt="Última versão" src="https://img.shields.io/github/v/release/Globalpac/Globalpac-Remote?style=flat-square&label=vers%C3%A3o&color=1f6feb"></a>
   <img alt="Plataformas: Windows e Linux" src="https://img.shields.io/badge/plataformas-Windows%20%C2%B7%20Linux-24292f?style=flat-square">
-  <img alt="Base: RustDesk 1.5.3" src="https://img.shields.io/badge/base-RustDesk%201.5.3-24292f?style=flat-square">
+  <img alt="Base: RustDesk 1.5.4" src="https://img.shields.io/badge/base-RustDesk%201.5.4-24292f?style=flat-square">
   <a href="https://github.com/Globalpac/Globalpac-Remote/blob/main/LICENSE"><img alt="Licença AGPL-3.0" src="https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-24292f?style=flat-square"></a>
 </p>
 
@@ -54,7 +54,7 @@ O programa instalado busca a próxima release neste repositório e se substitui,
 ## Código
 
 - [Globalpac-Remote](https://github.com/Globalpac/Globalpac-Remote) (AGPL-3.0)
-- [RustDesk 1.5.3](https://github.com/rustdesk/rustdesk/tree/1.5.3)
+- [RustDesk 1.5.4](https://github.com/rustdesk/rustdesk/tree/1.5.4)
 
 ---
 

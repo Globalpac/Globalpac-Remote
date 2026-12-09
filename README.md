@@ -15,7 +15,7 @@
 <p align="center">
   <a href="https://github.com/Globalpac/Globalpac-Remote/releases/latest"><img alt="Última versão" src="https://img.shields.io/github/v/release/Globalpac/Globalpac-Remote?style=flat-square&label=vers%C3%A3o&color=1f6feb"></a>
   <img alt="Plataformas: Windows e Linux" src="https://img.shields.io/badge/plataformas-Windows%20%C2%B7%20Linux-24292f?style=flat-square">
-  <img alt="Base: RustDesk 1.5.3" src="https://img.shields.io/badge/base-RustDesk%201.5.3-24292f?style=flat-square">
+  <img alt="Base: RustDesk 1.5.4" src="https://img.shields.io/badge/base-RustDesk%201.5.4-24292f?style=flat-square">
   <a href="LICENSE"><img alt="Licença AGPL-3.0" src="https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-24292f?style=flat-square"></a>
 </p>
 
@@ -57,7 +57,7 @@ Versão [1.5.13](https://github.com/Globalpac/Globalpac-Remote/releases/tag/v1.5
 
 ## O que é
 
-O **Globalpac Remote** é o cliente [RustDesk](https://github.com/rustdesk/rustdesk) 1.5.3 com a marca Globalpac, apontado para o servidor da empresa (`rustdesk.globalpac.com.br`). Este repositório não copia o código do RustDesk: o GitHub Actions baixa a tag oficial, aplica `brand/apply.ps1` e compila os executáveis.
+O **Globalpac Remote** é o cliente [RustDesk](https://github.com/rustdesk/rustdesk) 1.5.4 com a marca Globalpac, apontado para o servidor da empresa (`rustdesk.globalpac.com.br`). Este repositório não copia o código do RustDesk: o GitHub Actions baixa a tag oficial, aplica `brand/apply.ps1` e compila os executáveis.
 
 São quatro programas, cada um para um público:
 

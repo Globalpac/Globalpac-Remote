@@ -13,9 +13,9 @@ path = "src/lib.rs"
 [dependencies]
 # Mesma versao que o apply.ps1 adiciona ao Cargo.toml do RustDesk.
 argon2 = { version = "=0.5.3", default-features = false, features = ["alloc", "password-hash"] }
-# O RustDesk 1.5.3 ja trava base64ct 1.6.0; as versoes novas exigem Rust acima de 1.75.
+# O RustDesk 1.5.4 ja trava base64ct 1.6.0; as versoes novas exigem Rust acima de 1.75.
 base64ct = "=1.6.0"
-# Previa da tela (#20): so o codificador JPEG. O RustDesk 1.5.3 ja trava image 0.24.9.
+# Previa da tela (#20): so o codificador JPEG. O RustDesk 1.5.4 ja trava image 0.24.9.
 image = { version = "=0.24.9", default-features = false, features = ["jpeg"] }
 
 [dev-dependencies]
