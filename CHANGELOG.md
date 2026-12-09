@@ -5,6 +5,7 @@ Versão do cliente Globalpac (a base do RustDesk continua na tag indicada no `NO
 ## Não publicado
 
 - Marca ([#46](https://github.com/Globalpac/Globalpac-Remote/issues/46)): o nome "RustDesk" sai das telas. O aviso de UAC e a janela de senha passam a dizer Globalpac, Globalpac Suporte ou Globalpac Conecta, conforme o app. O alerta do Firewall do Windows passa a mostrar "Globalpac". O `APP_NAME` técnico, as pastas, o serviço e os arquivos não mudam, então o updater continua atualizando no lugar.
+- Marca: o `.exe` baixado (instalador e portátil) deixa de mostrar "RustDesk Remote Desktop" e a Purslane nas propriedades do arquivo. Nome, produto e empresa passam a Globalpac, e o copyright fica "Globalpac. Baseado no RustDesk (AGPL-3.0), © Purslane Tech Pte. Ltd.", mantendo o crédito do RustDesk.
 
 ## 1.5.13
 

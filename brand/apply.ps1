@@ -78,6 +78,18 @@ Replace-Once `
     -New 'let app_name = crate::common::globalpac_product_label().to_owned();'
 Replace-Once -Path $runner -Old 'VALUE "CompanyName", "Purslane Tech Pte. Ltd."' -New 'VALUE "CompanyName", "Globalpac"'
 
+# Copyright: Globalpac na frente, mantendo o credito do RustDesk (AGPL-3.0, ver NOTICE.md).
+$copyright = 'Copyright © 2026 Globalpac. Baseado no RustDesk (AGPL-3.0), © Purslane Tech Pte. Ltd.'
+Replace-Regex-Once -Path $runner -Pattern 'VALUE "LegalCopyright", "[^"]*"' -Replacement "VALUE `"LegalCopyright`", `"$copyright`""
+
+# O .exe que se baixa e o empacotador (libs/portable). Os metadados dele vem do Cargo.toml
+# pelo winres, nao do Runner.rc, e apareciam como "RustDesk Remote Desktop" nas propriedades.
+$packer = Join-Root "libs\portable\Cargo.toml"
+Replace-Once -Path $packer -Old 'description = "RustDesk Remote Desktop"' -New 'description = "Globalpac"'
+Replace-Once -Path $packer -Old 'ProductName = "RustDesk"' -New 'ProductName = "Globalpac"'
+Replace-Once -Path $packer -Old 'FileDescription = "RustDesk Remote Desktop"' -New 'FileDescription = "Globalpac"'
+Replace-Regex-Once -Path $packer -Pattern 'LegalCopyright = "[^"]*"' -Replacement "LegalCopyright = `"$copyright`"`nCompanyName = `"Globalpac`""
+
 Copy-Item (Join-Path $brand "app_icon.ico") (Join-Root "res\icon.ico") -Force
 Copy-Item (Join-Path $brand "app_icon.ico") (Join-Root "res\tray-icon.ico") -Force
 Copy-Item (Join-Path $brand "app_icon.ico") (Join-Root "flutter\windows\runner\resources\app_icon.ico") -Force
