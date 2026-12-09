@@ -317,7 +317,8 @@ jobs:
             pushd /workspace
             export CARGO_INCREMENTAL=0
             export DEB_ARCH=amd64
-            python3 ./build.py --flutter --skip-cargo
+            # A 1.5.4 liga drm por padrao no Linux; o cargo build acima nao liga, entao o pacote tambem nao.
+            python3 ./build.py --flutter --skip-cargo --no-drm
             for name in rustdesk*??.deb; do
               mv "$name" "${name%%.deb}-x86_64.deb"
             done
