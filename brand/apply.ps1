@@ -66,8 +66,16 @@ Replace-Once `
     -New 'kwrVksGnr7O5FGpxqiPTGWKsi2mksEtI7B1DvoHfykc='
 
 $runner = Join-Root "flutter\windows\runner\Runner.rc"
-Replace-Once -Path $runner -Old 'VALUE "FileDescription", "RustDesk Remote Desktop"' -New 'VALUE "FileDescription", "RustDesk Globalpac"'
-Replace-Once -Path $runner -Old 'VALUE "ProductName", "RustDesk"' -New 'VALUE "ProductName", "RustDesk-Globalpac"'
+# FileDescription e o nome que o alerta do Firewall do Windows mostra (#46). O APP_NAME tecnico nao muda.
+Replace-Once -Path $runner -Old 'VALUE "FileDescription", "RustDesk Remote Desktop"' -New 'VALUE "FileDescription", "Globalpac"'
+Replace-Once -Path $runner -Old 'VALUE "ProductName", "RustDesk"' -New 'VALUE "ProductName", "Globalpac"'
+
+# Os textos traduzidos trocam "RustDesk" pelo nome do produto (Globalpac, Globalpac Suporte ou
+# Globalpac Conecta), e nao pelo APP_NAME tecnico RustDesk-Globalpac* (#46).
+Replace-Once `
+    -Path (Join-Root "src\lang.rs") `
+    -Old 'let app_name = crate::get_app_name();' `
+    -New 'let app_name = crate::common::globalpac_product_label().to_owned();'
 Replace-Once -Path $runner -Old 'VALUE "CompanyName", "Purslane Tech Pte. Ltd."' -New 'VALUE "CompanyName", "Globalpac"'
 
 Copy-Item (Join-Path $brand "app_icon.ico") (Join-Root "res\icon.ico") -Force
