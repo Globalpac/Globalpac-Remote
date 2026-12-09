@@ -806,7 +806,7 @@ Replace-Once -Path (Join-Root "src\core_main.rs") -Old "_is_quick_support |= !cr
 Replace-Once -Path (Join-Root "src\core_main.rs") -Old "crate::portable_service::client::set_quick_support(_is_quick_support);" -New "crate::portable_service::client::set_quick_support(_is_quick_support);`r`n        if globalpac_incoming {`r`n            crate::common::globalpac_apply_incoming();`r`n        }`r`n        if crate::common::globalpac_is_acesso() {`r`n            crate::common::globalpac_apply_acesso();`r`n        }"
 
 # Desde a 1.5.4 ha outra chamada num bloco Linux+drm (o build Linux nao liga drm); a ancora e a chamada comum.
-Replace-Once -Path (Join-Root "src\core_main.rs") -Old "#[cfg(not(all(target_os = `"linux`", feature = `"drm`")))]`n    crate::load_custom_client();" -New "crate::common::globalpac_apply_app_name();`n    #[cfg(not(all(target_os = `"linux`", feature = `"drm`")))]`n    crate::load_custom_client();"
+Replace-Regex-Once -Path (Join-Root "src\core_main.rs") -Pattern '(#\[cfg\(not\(all\(target_os = "linux", feature = "drm"\)\)\)\]\r?\n    crate::load_custom_client\(\);)' -Replacement ("crate::common::globalpac_apply_app_name();`n    " + '$1')
 Replace-Once -Path (Join-Root "src\core_main.rs") -Old "let click_setup = cfg!(windows) && args.is_empty() && crate::common::is_setup(&arg_exe);" -New "let click_setup = cfg!(windows)`n        && args.is_empty()`n        && (crate::common::is_setup(&arg_exe) || crate::common::globalpac_suporte_click_setup() || crate::common::globalpac_acesso_click_setup());"
 
 $windows = Join-Root "src\platform\windows.rs"
@@ -1048,7 +1048,7 @@ Replace-Once -Path (Join-Root "src\hbbs_http\sync.rs") -Old 'if rsp.remove("sysi
 Replace-Once -Path (Join-Root "src\hbbs_http\sync.rs") -Old 'crate::post_request(url, v.to_string(), "").await;' -New 'crate::post_request(url.clone(), v.to_string(), "").await;'
 # Address book (#19): a 1.5.4 tirou a senha do preset do sysinfo (rustdesk#17130). O Console
 # Globalpac e sempre HTTPS (GLOBALPAC_API_SERVER) e precisa dela para a TI conectar pela agenda.
-Replace-Once -Path (Join-Root "src\hbbs_http\sync.rs") -Old "v[keys::OPTION_PRESET_ADDRESS_BOOK_ALIAS] = json!(ab_alias);`n                    }" -New "v[keys::OPTION_PRESET_ADDRESS_BOOK_ALIAS] = json!(ab_alias);`n                    }`n                    let ab_password = Config::get_option(keys::OPTION_PRESET_ADDRESS_BOOK_PASSWORD);`n                    if !ab_password.is_empty() {`n                        v[keys::OPTION_PRESET_ADDRESS_BOOK_PASSWORD] = json!(ab_password);`n                    }"
+Replace-Regex-Once -Path (Join-Root "src\hbbs_http\sync.rs") -Pattern '(v\[keys::OPTION_PRESET_ADDRESS_BOOK_ALIAS\] = json!\(ab_alias\);\r?\n                    \})' -Replacement ('$1' + "`n                    let ab_password = Config::get_option(keys::OPTION_PRESET_ADDRESS_BOOK_PASSWORD);`n                    if !ab_password.is_empty() {`n                        v[keys::OPTION_PRESET_ADDRESS_BOOK_PASSWORD] = json!(ab_password);`n                    }")
 
 # --- Senha de admin do Acesso (#17) ---
 # A logica pura fica em brand/rust/src/globalpac_auth.rs (testada com cargo test no CI).
