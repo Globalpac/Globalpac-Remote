@@ -77,3 +77,7 @@ jobs:
           ! grep -E 'VALUE "(FileDescription|ProductName)", "[^"]*RustDesk' flutter/windows/runner/Runner.rc
           # os textos traduzidos trocam RustDesk pelo nome do produto, não pelo APP_NAME técnico
           grep -q 'let app_name = crate::common::globalpac_product_label().to_owned();' src/lang.rs
+          # o .exe baixado é o empacotador: metadados do libs/portable/Cargo.toml (winres)
+          grep -q '^FileDescription = "Globalpac"' libs/portable/Cargo.toml
+          grep -q '^ProductName = "Globalpac"' libs/portable/Cargo.toml
+          ! grep -q 'Purslane Tech Pte. Ltd. All rights reserved' libs/portable/Cargo.toml flutter/windows/runner/Runner.rc
