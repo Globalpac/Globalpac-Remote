@@ -2,6 +2,10 @@
 
 Versão do cliente Globalpac (a base do RustDesk continua na tag indicada no `NOTICE.md` e em `RUSTDESK_REF`). A versão publicada está em `env.VERSION` nos workflows `windows.yml` e `release.yml`, não num arquivo `VERSION`.
 
+## Não publicado
+
+- Marca ([#46](https://github.com/Globalpac/Globalpac-Remote/issues/46)): o nome "RustDesk" sai das telas. O aviso de UAC e a janela de senha passam a dizer Globalpac, Globalpac Suporte ou Globalpac Conecta, conforme o app. O alerta do Firewall do Windows passa a mostrar "Globalpac". O `APP_NAME` técnico, as pastas, o serviço e os arquivos não mudam, então o updater continua atualizando no lugar.
+
 ## 1.5.13
 
 Primeira versão com o que entrou na `main` depois da 1.5.12. Quem já tem a 1.5.12 instalada recebe tudo pelo updater.

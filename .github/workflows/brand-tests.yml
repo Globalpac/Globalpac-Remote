@@ -68,3 +68,12 @@ jobs:
           awk '/pub fn globalpac_apply_incoming/,/^}/' src/common.rs | grep -q '"disable-ab"'
           # nenhuma senha embutida no preset
           ! grep -q 'preset-address-book-password".to_owned(), "' src/common.rs
+
+      - name: Conferir o nome visível sem RustDesk (#46)
+        working-directory: rustdesk
+        run: |
+          # o alerta do Firewall usa o FileDescription
+          grep -q 'VALUE "FileDescription", "Globalpac"' flutter/windows/runner/Runner.rc
+          ! grep -E 'VALUE "(FileDescription|ProductName)", "[^"]*RustDesk' flutter/windows/runner/Runner.rc
+          # os textos traduzidos trocam RustDesk pelo nome do produto, não pelo APP_NAME técnico
+          grep -q 'let app_name = crate::common::globalpac_product_label().to_owned();' src/lang.rs
