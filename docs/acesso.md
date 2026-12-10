@@ -94,7 +94,7 @@ O endereço do Console está em `GLOBALPAC_API_SERVER` (`brand/apply.ps1`), e é
 
 ### Como a máquina entra na agenda
 
-No RustDesk 1.5.3 o preset não depende de conta logada. O serviço (`--server`) manda o heartbeat e o `sysinfo` para o `api-server` (`src/hbbs_http/sync.rs`) e inclui `preset-address-book-name`, `-alias` e `-password`, lidos das opções do serviço. O Conecta grava essas opções assim:
+No RustDesk 1.5.4 o preset não depende de conta logada. O serviço (`--server`) manda o heartbeat e o `sysinfo` para o `api-server` (`src/hbbs_http/sync.rs`) e inclui `preset-address-book-name`, `-alias` e `-password`, lidos das opções do serviço. A senha (`-password`) saiu do `sysinfo` oficial na 1.5.4 (rustdesk/rustdesk#17130); o `brand/apply.ps1` a devolve, porque o Console Globalpac é sempre HTTPS e precisa dela. O Conecta grava essas opções assim:
 
 - `preset-address-book-name` = `Globalpac Conecta` (a agenda precisa existir no Console com esse nome);
 - `preset-address-book-alias` = nome do PC;

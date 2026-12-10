@@ -805,7 +805,8 @@ Replace-Once -Path $common -Old "fn read_custom_client_advanced_settings(" -New 
 Replace-Once -Path (Join-Root "src\core_main.rs") -Old "_is_quick_support |= !crate::platform::is_installed()" -New "let globalpac_incoming = _is_quick_support || crate::common::globalpac_support_marker_exists();`r`n        if globalpac_incoming {`r`n            _is_quick_support = true;`r`n        }`r`n        crate::common::globalpac_apply_server();`r`n        _is_quick_support |= !crate::platform::is_installed()"
 Replace-Once -Path (Join-Root "src\core_main.rs") -Old "crate::portable_service::client::set_quick_support(_is_quick_support);" -New "crate::portable_service::client::set_quick_support(_is_quick_support);`r`n        if globalpac_incoming {`r`n            crate::common::globalpac_apply_incoming();`r`n        }`r`n        if crate::common::globalpac_is_acesso() {`r`n            crate::common::globalpac_apply_acesso();`r`n        }"
 
-Replace-Once -Path (Join-Root "src\core_main.rs") -Old "crate::load_custom_client();" -New "crate::common::globalpac_apply_app_name();`n    crate::load_custom_client();"
+# Desde a 1.5.4 ha outra chamada num bloco Linux+drm (o build Linux nao liga drm); a ancora e a chamada comum.
+Replace-Regex-Once -Path (Join-Root "src\core_main.rs") -Pattern '(#\[cfg\(not\(all\(target_os = "linux", feature = "drm"\)\)\)\]\r?\n    crate::load_custom_client\(\);)' -Replacement ("crate::common::globalpac_apply_app_name();`n    " + '$1')
 Replace-Once -Path (Join-Root "src\core_main.rs") -Old "let click_setup = cfg!(windows) && args.is_empty() && crate::common::is_setup(&arg_exe);" -New "let click_setup = cfg!(windows)`n        && args.is_empty()`n        && (crate::common::is_setup(&arg_exe) || crate::common::globalpac_suporte_click_setup() || crate::common::globalpac_acesso_click_setup());"
 
 $windows = Join-Root "src\platform\windows.rs"
@@ -1043,6 +1044,11 @@ fn globalpac_preview_jpeg(_width: u32, _quality: u8) -> Result<Vec<u8>, String> 
 '@
 Replace-Once -Path $common -Old "fn read_custom_client_advanced_settings(" -New ($previewGlue.Replace("`r`n", "`n") + "fn read_custom_client_advanced_settings(")
 Replace-Once -Path (Join-Root "src\hbbs_http\sync.rs") -Old 'if rsp.remove("sysinfo").is_some() {' -New ("if let Some(previa) = rsp.remove(crate::globalpac_preview::HEARTBEAT_FIELD) {`n                            crate::common::globalpac_preview_handle(previa, url.clone());`n                        }`n                        " + 'if rsp.remove("sysinfo").is_some() {')
+# Desde a 1.5.4 o heartbeat move a url para o post_request; a previa acima ainda usa a url depois.
+Replace-Once -Path (Join-Root "src\hbbs_http\sync.rs") -Old 'crate::post_request(url, v.to_string(), "").await;' -New 'crate::post_request(url.clone(), v.to_string(), "").await;'
+# Address book (#19): a 1.5.4 tirou a senha do preset do sysinfo (rustdesk#17130). O Console
+# Globalpac e sempre HTTPS (GLOBALPAC_API_SERVER) e precisa dela para a TI conectar pela agenda.
+Replace-Regex-Once -Path (Join-Root "src\hbbs_http\sync.rs") -Pattern '(v\[keys::OPTION_PRESET_ADDRESS_BOOK_ALIAS\] = json!\(ab_alias\);\r?\n                    \})' -Replacement ('$1' + "`n                    let ab_password = Config::get_option(keys::OPTION_PRESET_ADDRESS_BOOK_PASSWORD);`n                    if !ab_password.is_empty() {`n                        v[keys::OPTION_PRESET_ADDRESS_BOOK_PASSWORD] = json!(ab_password);`n                    }")
 
 # --- Senha de admin do Acesso (#17) ---
 # A logica pura fica em brand/rust/src/globalpac_auth.rs (testada com cargo test no CI).
@@ -1054,7 +1060,7 @@ Replace-Once -Path (Join-Root "src\lib.rs") -Old "pub mod common;" -New "pub mod
 Replace-Once -Path (Join-Root "Cargo.toml") -Old 'sha2 = "0.10"' -New ('sha2 = "0.10"' + "`n" + 'argon2 = { version = "=0.5.3", default-features = false, features = ["alloc", "password-hash"] }')
 
 # O build usa cargo --locked: acrescenta o argon2 ao Cargo.lock sem re-resolver as outras dependencias.
-# base64ct, cpufeatures, digest, rand_core 0.6.4 e subtle ja estao no Cargo.lock do RustDesk 1.5.3.
+# base64ct, cpufeatures, digest, rand_core 0.6.4 e subtle ja estao no Cargo.lock do RustDesk 1.5.4.
 # Se subir o RUSTDESK_REF, o workflow "Testes da marca" confere com cargo metadata --locked.
 $argonLockPackages = [ordered]@{
     "argon2" = @'
