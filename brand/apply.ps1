@@ -368,6 +368,16 @@ pub fn globalpac_apply_incoming() {
         "verification-method".to_owned(),
         "use-temporary-password".to_owned(),
     );
+    // Sem descoberta na rede local (#1): o servico responderia a qualquer ping UDP da LAN
+    // com ID, hostname, MAC e usuario logado. A TI acha as maquinas pelo address book.
+    globalpac_disable_lan_discovery();
+}
+
+fn globalpac_disable_lan_discovery() {
+    config::OVERWRITE_SETTINGS
+        .write()
+        .unwrap()
+        .insert("enable-lan-discovery".to_owned(), "N".to_owned());
 }
 
 // Senha de admin do Acesso (#17). Nenhuma senha vai para log ou saida.
@@ -722,6 +732,7 @@ pub fn globalpac_apply_acesso() {
         "verification-method".to_owned(),
         "use-permanent-password".to_owned(),
     );
+    globalpac_disable_lan_discovery();
 }
 
 pub fn globalpac_verified_update_artifact(

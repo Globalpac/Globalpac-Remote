@@ -85,3 +85,18 @@ jobs:
           grep -q '^FileDescription = "Globalpac"' libs/portable/Cargo.toml
           grep -q '^ProductName = "Globalpac"' libs/portable/Cargo.toml
           ! grep -q 'Purslane Tech Pte. Ltd. All rights reserved' libs/portable/Cargo.toml flutter/windows/runner/Runner.rc
+
+      - name: Conferir os insecure defaults (#1)
+        working-directory: rustdesk
+        run: |
+          # Suporte e Conecta não respondem à descoberta da LAN (ID, hostname e usuário)
+          awk '/fn globalpac_disable_lan_discovery/,/^}/' src/common.rs | grep -q '"enable-lan-discovery".to_owned(), "N".to_owned()'
+          awk '/pub fn globalpac_apply_incoming/,/^}/' src/common.rs | grep -q 'globalpac_disable_lan_discovery();'
+          awk '/pub fn globalpac_apply_acesso/,/^}/' src/common.rs | grep -q 'globalpac_disable_lan_discovery();'
+          # a 1.5.4 já gira a senha temporária do Suporte depois do primeiro login
+          grep -q 'One-time means gone once it has let a peer in' src/server/connection.rs
+          # os builds rodam com token só de leitura
+          for f in windows linux; do
+            grep -qE '^permissions:$' ../brand-repo/.github/workflows/$f.yml
+            if grep -qE '^\s+[a-z-]+: write' ../brand-repo/.github/workflows/$f.yml; then echo "$f.yml com permissão de escrita"; exit 1; fi
+          done
