@@ -10,6 +10,12 @@ on:
       - "docs/**"
       - "assets/readme/**"
 
+# Explicito (#1): o build so le o repo; quem publica e o release.yml.
+permissions:
+  contents: read
+  # run-on-arch usa o token para o cache da imagem Docker no ghcr
+  packages: read
+
 env:
   RUSTDESK_REF: "1.5.4"
   SCITER_RUST_VERSION: "1.75"
