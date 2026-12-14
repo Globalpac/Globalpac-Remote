@@ -1071,7 +1071,7 @@ Replace-Once -Path (Join-Root "src\lib.rs") -Old "pub mod common;" -New "pub mod
 Replace-Once -Path (Join-Root "Cargo.toml") -Old 'sha2 = "0.10"' -New ('sha2 = "0.10"' + "`n" + 'argon2 = { version = "=0.5.3", default-features = false, features = ["alloc", "password-hash"] }')
 
 # O build usa cargo --locked: acrescenta o argon2 ao Cargo.lock sem re-resolver as outras dependencias.
-# base64ct, cpufeatures, digest, rand_core 0.6.4 e subtle ja estao no Cargo.lock do RustDesk 1.5.4.
+# base64ct, cpufeatures, digest, rand_core 0.6.4 e subtle ja estao no Cargo.lock do RustDesk 1.5.4 e 1.5.5.
 # Se subir o RUSTDESK_REF, o workflow "Testes da marca" confere com cargo metadata --locked.
 $argonLockPackages = [ordered]@{
     "argon2" = @'
