@@ -1,8 +1,8 @@
-O binário distribuído é uma obra derivada do RustDesk 1.5.4 (tag `1.5.4`), licenciado sob a GNU Affero General Public License v3.
+O binário distribuído é uma obra derivada do RustDesk 1.5.5 (tag `1.5.5`), licenciado sob a GNU Affero General Public License v3.
 
 O código correspondente é:
 
-- https://github.com/rustdesk/rustdesk/tree/1.5.4
+- https://github.com/rustdesk/rustdesk/tree/1.5.5
 - o submódulo `hbb_common` preso nessa tag
 - as alterações deste repositório, em especial `brand/apply.ps1` e os ficheiros em `brand/`
 

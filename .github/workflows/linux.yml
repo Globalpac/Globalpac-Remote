@@ -17,7 +17,7 @@ permissions:
   packages: read
 
 env:
-  RUSTDESK_REF: "1.5.4"
+  RUSTDESK_REF: "1.5.5"
   SCITER_RUST_VERSION: "1.75"
   RUST_VERSION: "1.75"
   LLVM_VERSION: "15.0.6"
