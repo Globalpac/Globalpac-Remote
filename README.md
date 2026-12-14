@@ -3,7 +3,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/banner-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="assets/readme/banner-light.svg">
-    <img src="assets/readme/banner-light.svg" alt="Globalpac Remote v1.5.13" width="900">
+    <img src="assets/readme/banner-light.svg" alt="Globalpac Remote v1.5.14" width="900">
   </picture>
 </p>
 
@@ -38,7 +38,7 @@
 
 ## ✨ Novidades
 
-Versão [1.5.13](https://github.com/Globalpac/Globalpac-Remote/releases/tag/v1.5.13) (agenda da TI sem senha, senha de admin no cliente completo e prévia da tela em teste), com a troca de senha da [1.5.12](https://github.com/Globalpac/Globalpac-Remote/releases/tag/v1.5.12), o que a [1.5.11](https://github.com/Globalpac/Globalpac-Remote/releases/tag/v1.5.11) trouxe e o que o Acesso já garantia em [1.5.9](https://github.com/Globalpac/Globalpac-Remote/releases/tag/v1.5.9) e [1.5.8](https://github.com/Globalpac/Globalpac-Remote/releases/tag/v1.5.8). O Suporte e o Programa de TI não mudam de papel. Histórico completo no [CHANGELOG](CHANGELOG.md).
+Versão [1.5.14](https://github.com/Globalpac/Globalpac-Remote/releases/tag/v1.5.14) (nome Globalpac em todas as telas e no `.exe`, base RustDesk 1.5.5 e máquinas fora da descoberta na rede local), com a agenda da TI sem senha da [1.5.13](https://github.com/Globalpac/Globalpac-Remote/releases/tag/v1.5.13), a troca de senha da [1.5.12](https://github.com/Globalpac/Globalpac-Remote/releases/tag/v1.5.12), o que a [1.5.11](https://github.com/Globalpac/Globalpac-Remote/releases/tag/v1.5.11) trouxe e o que o Acesso já garantia em [1.5.9](https://github.com/Globalpac/Globalpac-Remote/releases/tag/v1.5.9) e [1.5.8](https://github.com/Globalpac/Globalpac-Remote/releases/tag/v1.5.8). O Suporte e o Programa de TI não mudam de papel. Histórico completo no [CHANGELOG](CHANGELOG.md).
 
 <table>
   <tr>

@@ -2,8 +2,11 @@
 
 Versão do cliente Globalpac (a base do RustDesk continua na tag indicada no `NOTICE.md` e em `RUSTDESK_REF`). A versão publicada está em `env.VERSION` nos workflows `windows.yml` e `release.yml`, não num arquivo `VERSION`.
 
-## Não publicado
+## 1.5.14
 
+Primeira versão com o que entrou na `main` depois da 1.5.13. Quem já tem a 1.5.13 instalada recebe tudo pelo updater.
+
+- Segurança ([#1](https://github.com/Globalpac/Globalpac-Remote/issues/1), PR [#50](https://github.com/Globalpac/Globalpac-Remote/pull/50)): Suporte e Conecta deixam de responder à descoberta na rede local (`enable-lan-discovery` desligado), que expunha ID, hostname, MAC e usuário logado sem autenticação. As máquinas somem da aba de descobertos do Programa de TI; a TI continua achando o Conecta pela agenda. Os workflows de build passam a ter `permissions: contents: read`.
 - Marca ([#46](https://github.com/Globalpac/Globalpac-Remote/issues/46)): o nome "RustDesk" sai das telas. O aviso de UAC e a janela de senha passam a dizer Globalpac, Globalpac Suporte ou Globalpac Conecta, conforme o app. O alerta do Firewall do Windows passa a mostrar "Globalpac". O `APP_NAME` técnico, as pastas, o serviço e os arquivos não mudam, então o updater continua atualizando no lugar.
 - Marca: o `.exe` baixado (instalador e portátil) deixa de mostrar "RustDesk Remote Desktop" e a Purslane nas propriedades do arquivo. Nome, produto e empresa passam a Globalpac, e o copyright fica "Globalpac. Baseado no RustDesk (AGPL-3.0), © Purslane Tech Pte. Ltd.", mantendo o crédito do RustDesk.
 - Base do RustDesk sobe de 1.5.3 para 1.5.4 ([#34](https://github.com/Globalpac/Globalpac-Remote/issues/34)). O `brand/apply.ps1` ganha três ajustes: a âncora do nome do app no `core_main.rs` (a 1.5.4 chama `load_custom_client` duas vezes), o heartbeat volta a passar `url.clone()` para a prévia da tela compilar, e o `sysinfo` volta a enviar `preset-address-book-password`, que a 1.5.4 tirou (rustdesk#17130), para o Conecta continuar entrando na agenda da TI com a senha.
