@@ -144,6 +144,10 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      # A imagem windows-2022 20261207 não traz mais unzip, que o setup.sh do flutter-action usa.
+      - name: Install unzip
+        run: choco install unzip -y --no-progress
+
       - name: Install flutter
         id: flutter
         uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
