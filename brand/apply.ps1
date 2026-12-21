@@ -1463,6 +1463,161 @@ Replace-Once -Path (Join-Root "src\platform\windows.rs") -Old @'
 # Notificacao de instalacao silenciosa usa o nome visivel.
 Replace-Once -Path (Join-Root "src\core_main.rs") -Old '.title(&config::APP_NAME.read().unwrap())' -New '.title(&crate::common::globalpac_display_name())'
 
+
+# --- Acesso continuo opt-in no Suporte instalado (#55) ---
+# Logica pura em brand\rust\src\globalpac_continuo.rs. So o Suporte instalado no Windows mostra e usa.
+Copy-Item (Join-Path $brand "rust\src\globalpac_continuo.rs") (Join-Root "src\globalpac_continuo.rs") -Force
+Replace-Once -Path (Join-Root "src\lib.rs") -Old "pub mod globalpac_auth;" -New "pub mod globalpac_auth;`npub mod globalpac_continuo;"
+
+$continuoGlue = @'
+
+// Acesso continuo (#55): o Suporte instalado no Windows pode deixar a equipe entrar com uma senha
+// fixa criada pelo cliente. Enquanto ligado, so a senha fixa vale. Revogar volta ao uso unico.
+// A senha fixa fica em preset-address-book-password (fora do alcance de estrategia do Console)
+// e vai ao Console pelo heartbeat, nunca para log.
+pub fn globalpac_continuo_disponivel() -> bool {
+    crate::globalpac_continuo::disponivel(
+        cfg!(windows),
+        globalpac_is_suporte(),
+        globalpac_is_portatil(),
+        crate::platform::is_installed(),
+    )
+}
+
+pub fn globalpac_continuo_ativo() -> bool {
+    globalpac_continuo_disponivel()
+        && crate::globalpac_continuo::ativo(&config::Config::get_option(
+            crate::globalpac_continuo::OPTION_ATIVO,
+        ))
+}
+
+// Campos do heartbeat: "on" com a senha fixa, ou "off". O Console repete a cada envio,
+// entao uma falha de rede se corrige sozinha no proximo heartbeat.
+pub fn globalpac_continuo_heartbeat(v: &mut serde_json::Value) {
+    use crate::globalpac_continuo as c;
+    if !globalpac_continuo_disponivel() {
+        return;
+    }
+    let senha = config::Config::get_option("preset-address-book-password");
+    if globalpac_continuo_ativo() && !senha.is_empty() {
+        v[c::HEARTBEAT_ESTADO] = serde_json::json!("on");
+        v[c::HEARTBEAT_SENHA] = serde_json::json!(senha);
+    } else {
+        v[c::HEARTBEAT_ESTADO] = serde_json::json!("off");
+    }
+}
+
+// Comandos da tela (mainGetCommon). Rodam na UI e mudam o servico pelo IPC, sem UAC.
+pub fn globalpac_continuo_comando(key: &str) -> Option<String> {
+    use crate::globalpac_continuo as c;
+    if key == c::CMD_ESTADO {
+        let estado = if !globalpac_continuo_disponivel() {
+            "indisponivel"
+        } else if globalpac_continuo_ativo() {
+            "ativo"
+        } else {
+            "inativo"
+        };
+        return Some(estado.to_owned());
+    }
+    if let Some(hex) = key.strip_prefix(c::CMD_ATIVAR) {
+        if !globalpac_continuo_disponivel() {
+            return Some("indisponivel".to_owned());
+        }
+        let Some(senha) = c::hex_decode(hex) else {
+            return Some("senha-invalida".to_owned());
+        };
+        if !c::senha_valida(&senha) {
+            return Some("senha-invalida".to_owned());
+        }
+        return Some(globalpac_continuo_ativar(&senha));
+    }
+    if key == c::CMD_REVOGAR {
+        if !globalpac_continuo_disponivel() {
+            return Some("indisponivel".to_owned());
+        }
+        return Some(globalpac_continuo_revogar());
+    }
+    None
+}
+
+fn globalpac_continuo_ativar(senha: &str) -> String {
+    use crate::globalpac_continuo as c;
+    // Primeiro a senha fixa; se o servico recusar, nada muda.
+    match crate::ipc::set_permanent_password_with_ack(senha.to_owned()) {
+        Ok(true) => {}
+        _ => return "falha-servico".to_owned(),
+    }
+    crate::ipc::set_option("preset-address-book-password", senha);
+    crate::ipc::set_option(c::OPTION_ATIVO, "Y");
+    // So a senha fixa vale enquanto estiver ligado.
+    crate::ipc::set_option("verification-method", "use-permanent-password");
+    hbb_common::log::info!("Globalpac Suporte: acesso continuo ativado");
+    "ok".to_owned()
+}
+
+fn globalpac_continuo_revogar() -> String {
+    use crate::globalpac_continuo as c;
+    // Limpa a senha fixa no servico. O proprio servico derruba as sessoes abertas (ipc.rs).
+    match crate::ipc::set_permanent_password_with_ack(String::new()) {
+        Ok(true) => {}
+        _ => return "falha-servico".to_owned(),
+    }
+    crate::ipc::set_option("preset-address-book-password", "");
+    crate::ipc::set_option(c::OPTION_ATIVO, "");
+    crate::ipc::set_option("verification-method", "use-temporary-password");
+    // Volta ao uso unico com senha nova.
+    crate::ui_interface::update_temporary_password();
+    hbb_common::log::info!("Globalpac Suporte: acesso continuo revogado");
+    "ok".to_owned()
+}
+
+fn globalpac_continuo_revogar_tx() -> &'static hbb_common::tokio::sync::watch::Sender<u64> {
+    static TX: std::sync::OnceLock<hbb_common::tokio::sync::watch::Sender<u64>> = std::sync::OnceLock::new();
+    TX.get_or_init(|| hbb_common::tokio::sync::watch::channel(0u64).0)
+}
+
+pub fn globalpac_continuo_revogar_rx() -> hbb_common::tokio::sync::watch::Receiver<u64> {
+    globalpac_continuo_revogar_tx().subscribe()
+}
+
+// No servico: depois de limpar a senha permanente pelo Revogar, derruba quem estiver conectado.
+pub fn globalpac_continuo_apos_senha_permanente(valor: &str, atualizado: bool) {
+    if atualizado && valor.is_empty() && globalpac_continuo_ativo() {
+        globalpac_continuo_revogar_tx().send_modify(|n| *n = n.wrapping_add(1));
+        hbb_common::log::info!("Globalpac Suporte: sessoes encerradas ao revogar o acesso continuo");
+    }
+}
+'@
+$commonText = [System.IO.File]::ReadAllText($common)
+$utf8nb = New-Object System.Text.UTF8Encoding $false
+[System.IO.File]::WriteAllText($common, $commonText + $continuoGlue, $utf8nb)
+
+# Suporte instalado fala com o Console (heartbeat) para entrar e sair da agenda "Clientes".
+Replace-Once -Path $common -Old '    if ti_client || globalpac_is_acesso() {' -New '    if ti_client || globalpac_is_acesso() || globalpac_continuo_disponivel() {'
+
+# Ao abrir, mantem o modo escolhido: so senha fixa se o acesso continuo estiver ligado.
+# Ancora de uma linha (o checkout do Windows vem com CRLF).
+Replace-Once -Path $common -Old '        "use-temporary-password".to_owned(),' -New '        (if globalpac_continuo_ativo() { "use-permanent-password" } else { "use-temporary-password" }).to_owned(),'
+
+# Heartbeat leva o estado do acesso continuo.
+Replace-Once -Path (Join-Root "src\hbbs_http\sync.rs") -Old 'let response = crate::post_request(url.clone(), v.to_string(), "").await;' -New ("crate::common::globalpac_continuo_heartbeat(&mut v);`n                " + 'let response = crate::post_request(url.clone(), v.to_string(), "").await;')
+
+# Comandos da tela.
+Replace-Once -Path (Join-Root "src\flutter_ffi.rs") -Old 'pub fn main_get_common(key: String) -> String {' -New ("pub fn main_get_common(key: String) -> String {`n    if let Some(globalpac) = crate::common::globalpac_continuo_comando(&key) {`n        return globalpac;`n    }")
+
+# Servico: revogar derruba as sessoes abertas.
+Replace-Once -Path (Join-Root "src\ipc.rs") -Old 'let ack = if updated { "Y" } else { "N" }.to_owned();' -New ("crate::common::globalpac_continuo_apos_senha_permanente(&globalpac_preset_password, updated);`n                    " + 'let ack = if updated { "Y" } else { "N" }.to_owned();')
+$continuoConn = Join-Root "src\server\connection.rs"
+Replace-Once -Path $continuoConn -Old '        let mut manual_disconnect = false;' -New ("        let mut rx_globalpac_revogar = crate::common::globalpac_continuo_revogar_rx();`n        let mut manual_disconnect = false;")
+Replace-Once -Path $continuoConn -Old '                _ = unauthorized_evicted(&conn.unauthorized_id) => {' -New ("                Ok(()) = rx_globalpac_revogar.changed() => {`n                    conn.chat_unanswered = false;`n                    conn.file_transferred = false;`n                    manual_disconnect = true;`n                    conn.send_close_reason_no_retry(`"Acesso continuo revogado.`").await;`n                    conn.on_close(`"globalpac continuous access revoked`", true).await;`n                    break;`n                }`n                _ = unauthorized_evicted(&conn.unauthorized_id) => {")
+
+# Tela principal do Suporte instalado.
+$continuoDart = Join-Root "flutter\lib\desktop\pages\desktop_home_page.dart"
+Copy-Item (Join-Path $brand "flutter\globalpac_continuo.dart") (Join-Root "flutter\lib\common\widgets\globalpac_continuo.dart") -Force
+Replace-Once -Path $continuoDart -Old "import 'package:flutter_hbb/common/widgets/custom_password.dart';" -New "import 'package:flutter_hbb/common/widgets/custom_password.dart';`nimport 'package:flutter_hbb/common/widgets/globalpac_continuo.dart';"
+Replace-Once -Path $continuoDart -Old "      if (!isOutgoingOnly) buildPasswordBoard(context)," -New "      if (!isOutgoingOnly) buildPasswordBoard(context),`n      const GlobalpacContinuo(),"
+
 # Previa da tela no app da TI (#20): so o cliente completo. As telas ficam em brand\flutter (arquivos proprios);
 # aqui entram so as ancoras de uma linha na agenda. Suporte e Conecta ficam de fora no proprio Dart
 # (GlobalpacPreview.clienteCompleto) e no servidor (grupo TI + 2FA).

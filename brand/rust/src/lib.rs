@@ -1,4 +1,5 @@
 pub mod globalpac_auth;
+pub mod globalpac_continuo;
 pub mod globalpac_preview;
 pub mod globalpac_update;
 
