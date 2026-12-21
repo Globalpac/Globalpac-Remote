@@ -78,7 +78,10 @@ class _GlobalpacContinuoState extends State<GlobalpacContinuo> {
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Cancelar')),
           ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red.shade700,
+                foregroundColor: Colors.white,
+              ),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Revogar')),
         ],
@@ -106,37 +109,137 @@ class _GlobalpacContinuoState extends State<GlobalpacContinuo> {
   Widget build(BuildContext context) {
     if (_estado != 'ativo' && _estado != 'inativo') return const Offstage();
     final ativo = _estado == 'ativo';
-    final cor = ativo ? Colors.orange.shade800 : Colors.grey.shade700;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
+    final accentAtivo = isDark ? Colors.amber.shade300 : Colors.orange.shade800;
+    final cardBg = ativo
+        ? (isDark
+            ? Colors.amber.withOpacity(0.09)
+            : Colors.orange.withOpacity(0.07))
+        : (isDark
+            ? Colors.white.withOpacity(0.04)
+            : Colors.black.withOpacity(0.025));
+    final borderColor = ativo
+        ? accentAtivo.withOpacity(isDark ? 0.55 : 0.50)
+        : (isDark
+            ? Colors.white.withOpacity(0.18)
+            : Colors.black.withOpacity(0.14));
+    final titleColor = colorScheme.onSurface;
+    final descColor = colorScheme.onSurface.withOpacity(isDark ? 0.78 : 0.72);
+    final badgeBg = ativo
+        ? accentAtivo.withOpacity(isDark ? 0.22 : 0.16)
+        : (isDark
+            ? Colors.white.withOpacity(0.11)
+            : Colors.black.withOpacity(0.07));
+    final badgeFg = ativo
+        ? accentAtivo
+        : (isDark ? Colors.grey.shade200 : Colors.grey.shade800);
+    final dotColor = ativo
+        ? accentAtivo
+        : (isDark ? Colors.grey.shade400 : Colors.grey.shade600);
+
     return Container(
-      margin: const EdgeInsets.only(left: 20, right: 16, top: 4, bottom: 8),
-      padding: const EdgeInsets.all(10),
+      margin: const EdgeInsets.fromLTRB(20, 4, 16, 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        border: Border.all(color: cor.withOpacity(0.6)),
-        borderRadius: BorderRadius.circular(6),
+        color: cardBg,
+        border: Border.all(color: borderColor),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(ativo ? 'Acesso contínuo: LIGADO' : 'Acesso contínuo: desligado',
-              style: TextStyle(fontWeight: FontWeight.bold, color: cor)),
-          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Acesso contínuo',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: titleColor,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: dotColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      ativo ? 'Ligado' : 'Desligado',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: badgeFg,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
           Text(
             ativo
-                ? 'A equipe da Globalpac pode acessar esta máquina com a senha fixa enquanto estiver ligado. A senha de uso único não vale agora.'
-                : 'Se você é cliente recorrente, pode liberar a equipe da Globalpac para acessar esta máquina sem pedir senha a cada atendimento.',
-            style: Theme.of(context).textTheme.bodySmall,
+                ? 'Acesso liberado com senha fixa. A senha de uso único está desativada.'
+                : 'Libere o acesso da Globalpac sem informar senha a cada atendimento.',
+            style: TextStyle(
+              fontSize: 11.5,
+              height: 1.3,
+              color: descColor,
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 7),
           SizedBox(
             width: double.infinity,
             child: ativo
                 ? ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red.shade700,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 30),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
+                      textStyle: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600),
+                      visualDensity: VisualDensity.compact,
+                    ),
                     onPressed: _ocupado ? null : _revogar,
-                    icon: const Icon(Icons.block, size: 18),
+                    icon: const Icon(Icons.block, size: 15),
                     label: const Text('Revogar acesso'),
                   )
                 : OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: titleColor,
+                      side: BorderSide(
+                        color: isDark
+                            ? Colors.white.withOpacity(0.28)
+                            : Colors.black.withOpacity(0.24),
+                      ),
+                      minimumSize: const Size(0, 30),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
+                      textStyle: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w500),
+                      visualDensity: VisualDensity.compact,
+                    ),
                     onPressed: _ocupado ? null : _ativar,
                     child: const Text('Ativar acesso contínuo'),
                   ),
