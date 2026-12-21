@@ -1588,19 +1588,8 @@ $utf8nb = New-Object System.Text.UTF8Encoding $false
 Replace-Once -Path $common -Old '    if ti_client || globalpac_is_acesso() {' -New '    if ti_client || globalpac_is_acesso() || globalpac_continuo_disponivel() {'
 
 # Ao abrir, mantem o modo escolhido: so senha fixa se o acesso continuo estiver ligado.
-Replace-Once -Path $common -Old @'
-    config::Config::set_option(
-        "verification-method".to_owned(),
-        "use-temporary-password".to_owned(),
-    );
-'@ -New @'
-    let metodo = if globalpac_continuo_ativo() {
-        "use-permanent-password"
-    } else {
-        "use-temporary-password"
-    };
-    config::Config::set_option("verification-method".to_owned(), metodo.to_owned());
-'@
+# Ancora de uma linha (o checkout do Windows vem com CRLF).
+Replace-Once -Path $common -Old '        "use-temporary-password".to_owned(),' -New '        (if globalpac_continuo_ativo() { "use-permanent-password" } else { "use-temporary-password" }).to_owned(),'
 
 # Heartbeat leva o estado do acesso continuo.
 Replace-Once -Path (Join-Root "src\hbbs_http\sync.rs") -Old 'let response = crate::post_request(url.clone(), v.to_string(), "").await;' -New ("crate::common::globalpac_continuo_heartbeat(&mut v);`n                " + 'let response = crate::post_request(url.clone(), v.to_string(), "").await;')
