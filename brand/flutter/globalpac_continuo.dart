@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 
 // Acesso continuo opt-in no Globalpac-Suporte instalado (#55).
@@ -78,10 +79,6 @@ class _GlobalpacContinuoState extends State<GlobalpacContinuo> {
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Cancelar')),
           ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red.shade700,
-                foregroundColor: Colors.white,
-              ),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Revogar')),
         ],
@@ -109,142 +106,80 @@ class _GlobalpacContinuoState extends State<GlobalpacContinuo> {
   Widget build(BuildContext context) {
     if (_estado != 'ativo' && _estado != 'inativo') return const Offstage();
     final ativo = _estado == 'ativo';
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    final accentAtivo = isDark ? Colors.amber.shade300 : Colors.orange.shade800;
-    final cardBg = ativo
-        ? (isDark
-            ? Colors.amber.withOpacity(0.09)
-            : Colors.orange.withOpacity(0.07))
-        : (isDark
-            ? Colors.white.withOpacity(0.04)
-            : Colors.black.withOpacity(0.025));
-    final borderColor = ativo
-        ? accentAtivo.withOpacity(isDark ? 0.55 : 0.50)
-        : (isDark
-            ? Colors.white.withOpacity(0.18)
-            : Colors.black.withOpacity(0.14));
-    final titleColor = colorScheme.onSurface;
-    final descColor = colorScheme.onSurface.withOpacity(isDark ? 0.78 : 0.72);
-    final badgeBg = ativo
-        ? accentAtivo.withOpacity(isDark ? 0.22 : 0.16)
-        : (isDark
-            ? Colors.white.withOpacity(0.11)
-            : Colors.black.withOpacity(0.07));
-    final badgeFg = ativo
-        ? accentAtivo
-        : (isDark ? Colors.grey.shade200 : Colors.grey.shade800);
-    final dotColor = ativo
-        ? accentAtivo
-        : (isDark ? Colors.grey.shade400 : Colors.grey.shade600);
-
+    // Mesma linguagem dos campos ID e Senha de uso único: barrinha azul de 2 px,
+    // rótulo 14 com opacidade 0.5 e texto do tema. Sem caixa nem pílula.
+    final textColor = Theme.of(context).textTheme.titleLarge?.color;
+    final labelColor = textColor?.withOpacity(0.5);
     return Container(
-      margin: const EdgeInsets.fromLTRB(20, 4, 16, 6),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: cardBg,
-        border: Border.all(color: borderColor),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Acesso contínuo',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: titleColor,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: badgeBg,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+      margin: const EdgeInsets.only(left: 20, right: 16, bottom: 13),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              width: 2,
+              decoration: const BoxDecoration(color: MyTheme.accent),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 7, top: 2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: dotColor,
-                        shape: BoxShape.circle,
-                      ),
+                    Text('Acesso contínuo',
+                        style: TextStyle(fontSize: 14, color: labelColor)),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(4),
+                            // Mesmas cores da barra de status: verde "Pronto" e cinza.
+                            color: ativo
+                                ? const Color.fromARGB(255, 50, 190, 166)
+                                : MyTheme.darkGray,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(ativo ? 'Ligado' : 'Desligado',
+                            style: TextStyle(fontSize: 14, color: textColor)),
+                      ],
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(height: 3),
                     Text(
-                      ativo ? 'Ligado' : 'Desligado',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: badgeFg,
+                      ativo
+                          ? 'A senha fixa está liberada; a de uso único não vale agora.'
+                          : 'Libere a Globalpac para acessar sem pedir senha a cada atendimento.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 30),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          textStyle: const TextStyle(fontSize: 12),
+                          // Revogar usa o vermelho de erro do status, só no texto.
+                          foregroundColor: ativo
+                              ? const Color.fromARGB(255, 224, 79, 95)
+                              : null,
+                        ),
+                        onPressed:
+                            _ocupado ? null : (ativo ? _revogar : _ativar),
+                        child: Text(ativo
+                            ? 'Revogar acesso contínuo'
+                            : 'Ativar acesso contínuo'),
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            ativo
-                ? 'Acesso liberado com senha fixa. A senha de uso único está desativada.'
-                : 'Libere o acesso da Globalpac sem informar senha a cada atendimento.',
-            style: TextStyle(
-              fontSize: 11.5,
-              height: 1.3,
-              color: descColor,
             ),
-          ),
-          const SizedBox(height: 7),
-          SizedBox(
-            width: double.infinity,
-            child: ativo
-                ? ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red.shade700,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(0, 30),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 5),
-                      textStyle: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w600),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    onPressed: _ocupado ? null : _revogar,
-                    icon: const Icon(Icons.block, size: 15),
-                    label: const Text('Revogar acesso'),
-                  )
-                : OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: titleColor,
-                      side: BorderSide(
-                        color: isDark
-                            ? Colors.white.withOpacity(0.28)
-                            : Colors.black.withOpacity(0.24),
-                      ),
-                      minimumSize: const Size(0, 30),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 5),
-                      textStyle: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w500),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    onPressed: _ocupado ? null : _ativar,
-                    child: const Text('Ativar acesso contínuo'),
-                  ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
