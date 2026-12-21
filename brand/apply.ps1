@@ -1572,10 +1572,19 @@ fn globalpac_continuo_revogar() -> String {
     "ok".to_owned()
 }
 
+fn globalpac_continuo_revogar_tx() -> &'static hbb_common::tokio::sync::watch::Sender<u64> {
+    static TX: std::sync::OnceLock<hbb_common::tokio::sync::watch::Sender<u64>> = std::sync::OnceLock::new();
+    TX.get_or_init(|| hbb_common::tokio::sync::watch::channel(0u64).0)
+}
+
+pub fn globalpac_continuo_revogar_rx() -> hbb_common::tokio::sync::watch::Receiver<u64> {
+    globalpac_continuo_revogar_tx().subscribe()
+}
+
 // No servico: depois de limpar a senha permanente pelo Revogar, derruba quem estiver conectado.
 pub fn globalpac_continuo_apos_senha_permanente(valor: &str, atualizado: bool) {
     if atualizado && valor.is_empty() && globalpac_continuo_ativo() {
-        crate::server::CLIENT_SERVER.write().unwrap().close_connections();
+        globalpac_continuo_revogar_tx().send_modify(|n| *n = n.wrapping_add(1));
         hbb_common::log::info!("Globalpac Suporte: sessoes encerradas ao revogar o acesso continuo");
     }
 }
@@ -1599,6 +1608,9 @@ Replace-Once -Path (Join-Root "src\flutter_ffi.rs") -Old 'pub fn main_get_common
 
 # Servico: revogar derruba as sessoes abertas.
 Replace-Once -Path (Join-Root "src\ipc.rs") -Old 'let ack = if updated { "Y" } else { "N" }.to_owned();' -New ("crate::common::globalpac_continuo_apos_senha_permanente(&globalpac_preset_password, updated);`n                    " + 'let ack = if updated { "Y" } else { "N" }.to_owned();')
+$continuoConn = Join-Root "src\server\connection.rs"
+Replace-Once -Path $continuoConn -Old '        let mut manual_disconnect = false;' -New ("        let mut rx_globalpac_revogar = crate::common::globalpac_continuo_revogar_rx();`n        let mut manual_disconnect = false;")
+Replace-Once -Path $continuoConn -Old '                _ = unauthorized_evicted(&conn.unauthorized_id) => {' -New ("                Ok(()) = rx_globalpac_revogar.changed() => {`n                    conn.chat_unanswered = false;`n                    conn.file_transferred = false;`n                    manual_disconnect = true;`n                    conn.send_close_reason_no_retry(`"Acesso continuo revogado.`").await;`n                    conn.on_close(`"globalpac continuous access revoked`", true).await;`n                    break;`n                }`n                _ = unauthorized_evicted(&conn.unauthorized_id) => {")
 
 # Tela principal do Suporte instalado.
 $continuoDart = Join-Root "flutter\lib\desktop\pages\desktop_home_page.dart"

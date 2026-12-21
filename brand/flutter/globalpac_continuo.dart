@@ -179,38 +179,62 @@ class _AtivarDialogState extends State<_AtivarDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final textoMenor = Theme.of(context).textTheme.bodySmall;
     return AlertDialog(
-      title: const Text('Ativar acesso contínuo'),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      titlePadding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+      contentPadding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      actionsPadding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      title: const Text('Ativar acesso contínuo', style: TextStyle(fontSize: 16)),
       content: SizedBox(
-        width: 360,
+        width: 320,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                  'Enquanto estiver ligado, a equipe da Globalpac poderá acessar esta máquina a qualquer momento com a senha fixa, sem você aceitar cada conexão. A senha de uso único fica desativada. Você pode revogar quando quiser, sem precisar de administrador.'),
-              const SizedBox(height: 12),
+              Text(
+                'A equipe da Globalpac poderá acessar esta máquina com a senha fixa, sem pedir aceite. A senha de uso único fica desativada. Você pode revogar quando quiser, sem administrador.',
+                style: textoMenor,
+              ),
+              const SizedBox(height: 8),
               TextField(
                 controller: _senha,
                 obscureText: true,
                 decoration: const InputDecoration(
-                    labelText: 'Crie uma senha fixa (letras e números, mín. 8)'),
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  labelText: 'Senha fixa (mín. 8, letras e números)',
+                ),
               ),
+              const SizedBox(height: 6),
               TextField(
                 controller: _confirma,
                 obscureText: true,
-                decoration: const InputDecoration(labelText: 'Repita a senha'),
+                decoration: const InputDecoration(
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  labelText: 'Repita a senha',
+                ),
               ),
+              const SizedBox(height: 4),
               CheckboxListTile(
+                dense: true,
+                visualDensity: VisualDensity.compact,
+                controlAffinity: ListTileControlAffinity.leading,
                 contentPadding: EdgeInsets.zero,
                 value: _ciente,
                 onChanged: (v) => setState(() => _ciente = v ?? false),
-                title: const Text(
-                    'Entendi que a equipe da Globalpac poderá acessar esta máquina enquanto estiver ligado.'),
+                title: Text(
+                  'Entendi que a equipe poderá acessar enquanto estiver ligado.',
+                  style: textoMenor,
+                ),
               ),
               if (_erro != null)
-                Text(_erro!, style: const TextStyle(color: Colors.red)),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(_erro!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+                ),
             ],
           ),
         ),
