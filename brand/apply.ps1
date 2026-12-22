@@ -198,6 +198,68 @@ pub fn globalpac_acesso_click_setup() -> bool {
     }
 }
 
+// No Windows, se o servico ja esta instalado em Program Files mas o usuario abriu
+// o .exe extraido em AppData\Local, o IPC do RustDesk 1.5.5 rejeita o caminho
+// diferente (Peer executable path mismatch). Decide entre abrir o instalado direto
+// ou abrir o instalador para atualizar Program Files.
+pub fn globalpac_installed_launch_action() -> crate::globalpac_update::InstalledLaunchAction {
+    #[cfg(windows)]
+    {
+        let is_installed = crate::platform::is_installed();
+        let is_cur_installed = crate::platform::is_cur_exe_the_installed();
+        if !is_installed || is_cur_installed {
+            return crate::globalpac_update::InstalledLaunchAction::ContinueNormal;
+        }
+        let (_, _, _, installed_exe) = crate::platform::get_install_info();
+        let same = std::env::current_exe()
+            .ok()
+            .and_then(|cur| {
+                let cur_dir = cur.parent()?;
+                let inst_dir = std::path::Path::new(&installed_exe).parent()?;
+                Some(crate::globalpac_update::same_install_binaries(cur_dir, inst_dir))
+            })
+            .unwrap_or(false);
+        crate::globalpac_update::decide_installed_launch(
+            is_installed,
+            is_cur_installed,
+            globalpac_is_portatil(),
+            same,
+        )
+    }
+    #[cfg(not(windows))]
+    {
+        crate::globalpac_update::InstalledLaunchAction::ContinueNormal
+    }
+}
+
+pub fn globalpac_launch_installed_exe() -> bool {
+    #[cfg(windows)]
+    {
+        let (_, _, _, installed_exe) = crate::platform::get_install_info();
+        match std::process::Command::new(&installed_exe).spawn() {
+            Ok(_) => {
+                hbb_common::log::info!(
+                    "Globalpac: redirecionado para o executavel instalado ({})",
+                    installed_exe
+                );
+                true
+            }
+            Err(err) => {
+                hbb_common::log::warn!(
+                    "Globalpac: falha ao abrir executavel instalado ({}): {}",
+                    installed_exe,
+                    err
+                );
+                false
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
 pub fn globalpac_update_prefix() -> &'static str {
     if globalpac_is_suporte() {
         "Globalpac-Suporte"
@@ -818,7 +880,7 @@ Replace-Once -Path (Join-Root "src\core_main.rs") -Old "crate::portable_service:
 
 # Desde a 1.5.4 ha outra chamada num bloco Linux+drm (o build Linux nao liga drm); a ancora e a chamada comum.
 Replace-Regex-Once -Path (Join-Root "src\core_main.rs") -Pattern '(#\[cfg\(not\(all\(target_os = "linux", feature = "drm"\)\)\)\]\r?\n    crate::load_custom_client\(\);)' -Replacement ("crate::common::globalpac_apply_app_name();`n    " + '$1')
-Replace-Once -Path (Join-Root "src\core_main.rs") -Old "let click_setup = cfg!(windows) && args.is_empty() && crate::common::is_setup(&arg_exe);" -New "let click_setup = cfg!(windows)`n        && args.is_empty()`n        && (crate::common::is_setup(&arg_exe) || crate::common::globalpac_suporte_click_setup() || crate::common::globalpac_acesso_click_setup());"
+Replace-Once -Path (Join-Root "src\core_main.rs") -Old "let click_setup = cfg!(windows) && args.is_empty() && crate::common::is_setup(&arg_exe);" -New "let mut globalpac_open_installer = false;`n    if cfg!(windows) && args.is_empty() {`n        match crate::common::globalpac_installed_launch_action() {`n            crate::globalpac_update::InstalledLaunchAction::ContinueNormal => {}`n            crate::globalpac_update::InstalledLaunchAction::LaunchInstalled => {`n                if crate::common::globalpac_launch_installed_exe() {`n                    return None;`n                }`n            }`n            crate::globalpac_update::InstalledLaunchAction::OpenInstaller => {`n                globalpac_open_installer = true;`n            }`n        }`n    }`n    let click_setup = cfg!(windows)`n        && args.is_empty()`n        && (crate::common::is_setup(&arg_exe) || globalpac_open_installer || crate::common::globalpac_suporte_click_setup() || crate::common::globalpac_acesso_click_setup());"
 
 $windows = Join-Root "src\platform\windows.rs"
 $copyPrep = @'
@@ -1476,11 +1538,16 @@ $continuoGlue = @'
 // A senha fixa fica em preset-address-book-password (fora do alcance de estrategia do Console)
 // e vai ao Console pelo heartbeat, nunca para log.
 pub fn globalpac_continuo_disponivel() -> bool {
+    #[cfg(windows)]
+    let rodando_instalado =
+        crate::platform::is_installed() && crate::platform::is_cur_exe_the_installed();
+    #[cfg(not(windows))]
+    let rodando_instalado = false;
     crate::globalpac_continuo::disponivel(
         cfg!(windows),
         globalpac_is_suporte(),
         globalpac_is_portatil(),
-        crate::platform::is_installed(),
+        rodando_instalado,
     )
 }
 

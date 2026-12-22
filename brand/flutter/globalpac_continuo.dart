@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 
 // Acesso continuo opt-in no Globalpac-Suporte instalado (#55).
@@ -78,7 +79,6 @@ class _GlobalpacContinuoState extends State<GlobalpacContinuo> {
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Cancelar')),
           ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Revogar')),
         ],
@@ -106,42 +106,80 @@ class _GlobalpacContinuoState extends State<GlobalpacContinuo> {
   Widget build(BuildContext context) {
     if (_estado != 'ativo' && _estado != 'inativo') return const Offstage();
     final ativo = _estado == 'ativo';
-    final cor = ativo ? Colors.orange.shade800 : Colors.grey.shade700;
+    // Mesma linguagem dos campos ID e Senha de uso único: barrinha azul de 2 px,
+    // rótulo 14 com opacidade 0.5 e texto do tema. Sem caixa nem pílula.
+    final textColor = Theme.of(context).textTheme.titleLarge?.color;
+    final labelColor = textColor?.withOpacity(0.5);
     return Container(
-      margin: const EdgeInsets.only(left: 20, right: 16, top: 4, bottom: 8),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        border: Border.all(color: cor.withOpacity(0.6)),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(ativo ? 'Acesso contínuo: LIGADO' : 'Acesso contínuo: desligado',
-              style: TextStyle(fontWeight: FontWeight.bold, color: cor)),
-          const SizedBox(height: 6),
-          Text(
-            ativo
-                ? 'A equipe da Globalpac pode acessar esta máquina com a senha fixa enquanto estiver ligado. A senha de uso único não vale agora.'
-                : 'Se você é cliente recorrente, pode liberar a equipe da Globalpac para acessar esta máquina sem pedir senha a cada atendimento.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: ativo
-                ? ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-                    onPressed: _ocupado ? null : _revogar,
-                    icon: const Icon(Icons.block, size: 18),
-                    label: const Text('Revogar acesso'),
-                  )
-                : OutlinedButton(
-                    onPressed: _ocupado ? null : _ativar,
-                    child: const Text('Ativar acesso contínuo'),
-                  ),
-          ),
-        ],
+      margin: const EdgeInsets.only(left: 20, right: 16, bottom: 13),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              width: 2,
+              decoration: const BoxDecoration(color: MyTheme.accent),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 7, top: 2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Acesso contínuo',
+                        style: TextStyle(fontSize: 14, color: labelColor)),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(4),
+                            // Mesmas cores da barra de status: verde "Pronto" e cinza.
+                            color: ativo
+                                ? const Color.fromARGB(255, 50, 190, 166)
+                                : MyTheme.darkGray,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(ativo ? 'Ligado' : 'Desligado',
+                            style: TextStyle(fontSize: 14, color: textColor)),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      ativo
+                          ? 'A senha fixa está liberada; a de uso único não vale agora.'
+                          : 'Libere a Globalpac para acessar sem pedir senha a cada atendimento.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 30),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          textStyle: const TextStyle(fontSize: 12),
+                          // Revogar usa o vermelho de erro do status, só no texto.
+                          foregroundColor: ativo
+                              ? const Color.fromARGB(255, 224, 79, 95)
+                              : null,
+                        ),
+                        onPressed:
+                            _ocupado ? null : (ativo ? _revogar : _ativar),
+                        child: Text(ativo
+                            ? 'Revogar acesso contínuo'
+                            : 'Ativar acesso contínuo'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
