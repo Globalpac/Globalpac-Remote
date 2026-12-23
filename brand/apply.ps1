@@ -98,6 +98,7 @@ Copy-Item (Join-Path $brand "icon.png") (Join-Root "flutter\assets\icon.png") -F
 Copy-Item (Join-Path $brand "logo.png") (Join-Root "flutter\assets\logo.png") -Force
 Copy-Item (Join-Path $brand "logo.png") (Join-Root "flutter\assets\logo_light.png") -Force
 Copy-Item (Join-Path $brand "logo_dark.png") (Join-Root "flutter\assets\logo_dark.png") -Force
+Copy-Item (Join-Path $brand "globo-globalpac.png") (Join-Root "flutter\assets\globo-globalpac.png") -Force
 
 $qsOld = 'exe.contains("-qs-") || exe.contains("-qs.exe") || exe.contains("_qs.exe")'
 $qsNew = 'exe.contains("-qs-") || exe.contains("-qs.exe") || exe.contains("_qs.exe") || exe.contains("suporte")'
@@ -1685,7 +1686,7 @@ Copy-Item (Join-Path $brand "flutter\globalpac_continuo.dart") (Join-Root "flutt
 Replace-Once -Path $continuoDart -Old "import 'package:flutter_hbb/common/widgets/custom_password.dart';" -New "import 'package:flutter_hbb/common/widgets/custom_password.dart';`nimport 'package:flutter_hbb/common/widgets/globalpac_continuo.dart';"
 Replace-Once -Path $continuoDart -Old "      if (!isOutgoingOnly) buildPasswordBoard(context)," -New "      if (!isOutgoingOnly) buildPasswordBoard(context),`n      const GlobalpacContinuo(),"
 
-# Tela de carregamento na partida: reproduz a PageLoading do @globalpac-ti/ui 0.12.0.
+# Tela de carregamento na partida: reproduz a PageLoading do @globalpac-ti/ui 0.14.0, com o fundo do globo.
 # O arquivo fica em brand\flutter; aqui entram a copia e duas ancoras em main.dart.
 Copy-Item (Join-Path $brand "flutter\globalpac_loading.dart") (Join-Root "flutter\lib\common\widgets\globalpac_loading.dart") -Force
 $mainDart = Join-Root "flutter\lib\main.dart"

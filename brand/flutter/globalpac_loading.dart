@@ -1,7 +1,10 @@
 // Tela de carregamento do Globalpac-Remote no padrao PageLoading do
-// @globalpac-ti/ui 0.12.0 (Globalpac-UI #16). O pacote e React, entao aqui a
+// @globalpac-ti/ui 0.14.0 (Globalpac-UI #18): o fundo do EDMAR, com o globo
+// Globalpac e, no escuro, as duas manchas azuis. O pacote e React, entao aqui a
 // tela e reproduzida em Flutter com os mesmos valores de styles/loading.css e
 // styles/tokens.css. Detalhes em docs/carregamento.md.
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 /// Unico ponto com a identidade do produto na tela de carregamento.
@@ -17,9 +20,20 @@ class GlobalpacLoadingProduto {
   static const Color cor = Color(0xFF1778EE);
 }
 
-/// Fundo da PageLoading: hsl(var(--muted) / 0.3) sobre hsl(var(--background)).
-const Color _fundoClaro = Color(0xFFE9EEF5);
-const Color _fundoEscuro = Color(0xFF0A1222);
+/// Canvas da PageLoading 0.14.0: hsl(var(--background)).
+const Color _canvasClaro = Color(0xFFEAEFF6);
+const Color _canvasEscuro = Color(0xFF020817);
+
+/// Veu por cima do globo: hsl(var(--muted) / 0.3), com --muted do tema.
+const Color _veuClaro = Color(0x4DE6ECF4);
+const Color _veuEscuro = Color(0x4D1E293B);
+
+/// Manchas azuis do escuro: hsl(var(--primary) / 0.2) e / 0.1, --primary #3B82F6.
+const Color _mancha1Escuro = Color(0x333B82F6);
+const Color _mancha3Escuro = Color(0x1A3B82F6);
+
+/// Globo do pacote (assets/globo-globalpac.png), copiado para flutter/assets.
+const String _globoAsset = 'assets/globo-globalpac.png';
 
 /// .gp-page-loading > .gp-loader__svg { width: 6rem; height: 6rem }
 const double _tamanhoMarca = 96;
@@ -83,26 +97,141 @@ class _GlobalpacPageLoadingState extends State<GlobalpacPageLoading>
       label: widget.label,
       liveRegion: true,
       container: true,
-      child: ColoredBox(
-        color: escuro ? _fundoEscuro : _fundoClaro,
-        child: Center(
-          child: SizedBox.square(
-            dimension: _tamanhoMarca,
-            child: AnimatedBuilder(
-              animation: _controle,
-              builder: (context, _) => CustomPaint(
-                painter: _MarcaPainter(
-                  t: _controle.value,
-                  parado: parado,
-                  cor: GlobalpacLoadingProduto.cor,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          GlobalpacFundoGlobo(escuro: escuro),
+          Center(
+            child: SizedBox.square(
+              dimension: _tamanhoMarca,
+              child: AnimatedBuilder(
+                animation: _controle,
+                builder: (context, _) => CustomPaint(
+                  painter: _MarcaPainter(
+                    t: _controle.value,
+                    parado: parado,
+                    cor: GlobalpacLoadingProduto.cor,
+                  ),
                 ),
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
+}
+
+/// Fundo da PageLoading 0.14.0 (styles/loading.css do pacote):
+/// canvas, as duas manchas (so no escuro), o globo centralizado e o veu.
+class GlobalpacFundoGlobo extends StatefulWidget {
+  const GlobalpacFundoGlobo({super.key, required this.escuro});
+
+  final bool escuro;
+
+  @override
+  State<GlobalpacFundoGlobo> createState() => _GlobalpacFundoGloboState();
+}
+
+class _GlobalpacFundoGloboState extends State<GlobalpacFundoGlobo> {
+  ImageStream? _fluxo;
+  ImageStreamListener? _ouvinte;
+  ui.Image? _globo;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final fluxo = const AssetImage(_globoAsset).resolve(
+      createLocalImageConfiguration(context),
+    );
+    if (fluxo.key == _fluxo?.key) return;
+    _soltar();
+    _fluxo = fluxo;
+    _ouvinte = ImageStreamListener((info, _) {
+      if (mounted) setState(() => _globo = info.image);
+    });
+    fluxo.addListener(_ouvinte!);
+  }
+
+  void _soltar() {
+    if (_fluxo != null && _ouvinte != null) _fluxo!.removeListener(_ouvinte!);
+  }
+
+  @override
+  void dispose() {
+    _soltar();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _FundoPainter(escuro: widget.escuro, globo: _globo),
+    );
+  }
+}
+
+class _FundoPainter extends CustomPainter {
+  _FundoPainter({required this.escuro, required this.globo});
+
+  final bool escuro;
+  final ui.Image? globo;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final area = Offset.zero & size;
+    canvas.clipRect(area);
+    canvas.drawRect(area, Paint()..color = escuro ? _canvasEscuro : _canvasClaro);
+
+    if (escuro) {
+      // .gp-atmosphere__wash: circulos com filter: blur(64px).
+      final borrao = MaskFilter.blur(BlurStyle.normal, 64);
+      // data-n=1: left 18%, top -8rem, 46rem.
+      canvas.drawCircle(
+        Offset(size.width * 0.18 + 368, -128 + 368),
+        368,
+        Paint()
+          ..color = _mancha1Escuro
+          ..maskFilter = borrao,
+      );
+      // data-n=3: left 50%, top 45%, 36rem, centralizado pelo translate(-50%, -50%).
+      canvas.drawCircle(
+        Offset(size.width * 0.5, size.height * 0.45),
+        288,
+        Paint()
+          ..color = _mancha3Escuro
+          ..maskFilter = borrao,
+      );
+    }
+
+    final img = globo;
+    if (img != null) {
+      // width: min(160vmin, 90rem).
+      final vmin = size.shortestSide;
+      final lado = vmin * 1.6 < 1440 ? vmin * 1.6 : 1440.0;
+      final destino = Rect.fromCenter(
+        center: area.center,
+        width: lado,
+        height: lado,
+      );
+      // Claro: opacity 0.12 e multiply. Escuro: opacity 0.16 e screen.
+      canvas.drawImageRect(
+        img,
+        Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+        destino,
+        Paint()
+          ..filterQuality = FilterQuality.high
+          ..color = Color.fromRGBO(255, 255, 255, escuro ? 0.16 : 0.12)
+          ..blendMode = escuro ? BlendMode.screen : BlendMode.multiply,
+      );
+    }
+
+    canvas.drawRect(area, Paint()..color = escuro ? _veuEscuro : _veuClaro);
+  }
+
+  @override
+  bool shouldRepaint(_FundoPainter old) =>
+      old.escuro != escuro || old.globo != globo;
 }
 
 /// Os dois ponteiros de brand/logo.svg, no viewBox 0 0 512 512.
