@@ -1685,6 +1685,33 @@ Copy-Item (Join-Path $brand "flutter\globalpac_continuo.dart") (Join-Root "flutt
 Replace-Once -Path $continuoDart -Old "import 'package:flutter_hbb/common/widgets/custom_password.dart';" -New "import 'package:flutter_hbb/common/widgets/custom_password.dart';`nimport 'package:flutter_hbb/common/widgets/globalpac_continuo.dart';"
 Replace-Once -Path $continuoDart -Old "      if (!isOutgoingOnly) buildPasswordBoard(context)," -New "      if (!isOutgoingOnly) buildPasswordBoard(context),`n      const GlobalpacContinuo(),"
 
+# Tela de carregamento na partida: reproduz a PageLoading do @globalpac-ti/ui 0.12.0.
+# O arquivo fica em brand\flutter; aqui entram a copia e duas ancoras em main.dart.
+Copy-Item (Join-Path $brand "flutter\globalpac_loading.dart") (Join-Root "flutter\lib\common\widgets\globalpac_loading.dart") -Force
+$mainDart = Join-Root "flutter\lib\main.dart"
+Replace-Once -Path $mainDart -Old "import 'package:flutter_hbb/desktop/pages/install_page.dart';" -New "import 'package:flutter_hbb/desktop/pages/install_page.dart';`nimport 'package:flutter_hbb/common/widgets/globalpac_loading.dart';"
+Replace-Once -Path $mainDart -Old @'
+  // register uni links
+  await initEnv(kAppTypeMain);
+  checkUpdate();
+'@ -New @'
+  // register uni links
+  await initEnv(kAppTypeMain);
+  // Mostra a tela de carregamento enquanto o resto da partida roda. Com argumento
+  // (link rustdesk-globalpac://...) a janela principal pode ficar oculta: nao mostra.
+  if (kBootArgs.isEmpty) {
+    runApp(GlobalpacLoadingApp(
+        escuro: MyTheme.currentThemeMode() == ThemeMode.dark));
+    windowManager.waitUntilReadyToShow(
+        getHiddenTitleBarWindowOptions(isMainWindow: true), () async {
+      await restoreWindowPosition(WindowType.Main);
+      await windowManager.show();
+      await windowManager.setOpacity(1);
+    });
+  }
+  checkUpdate();
+'@
+
 # Previa da tela no app da TI (#20): so o cliente completo. As telas ficam em brand\flutter (arquivos proprios);
 # aqui entram so as ancoras de uma linha na agenda. Suporte e Conecta ficam de fora no proprio Dart
 # (GlobalpacPreview.clienteCompleto) e no servidor (grupo TI + 2FA).
