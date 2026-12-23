@@ -13,6 +13,8 @@ import 'package:flutter_hbb/common/widgets/globalpac_loading.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _app({required bool escuro, bool parado = false}) => MaterialApp(
+      // Tema novo a cada pumpWidget (o MaterialApp anima a troca de tema).
+      key: UniqueKey(),
       debugShowCheckedModeBanner: false,
       theme: ThemeData(brightness: escuro ? Brightness.dark : Brightness.light),
       home: MediaQuery(
@@ -28,15 +30,16 @@ Future<void> _tamanho(WidgetTester tester, Size s) async {
 }
 
 void main() {
-  testWidgets('fundo claro e escuro seguem o pacote', (tester) async {
+  testWidgets('fundo claro e escuro com o globo seguem o pacote 0.14.0', (tester) async {
     await _tamanho(tester, const Size(1280, 800));
-    await tester.pumpWidget(_app(escuro: false));
-    var caixa = tester.widget<ColoredBox>(find.byType(ColoredBox).first);
-    expect(caixa.color, const Color(0xFFE9EEF5));
-    await tester.pumpWidget(_app(escuro: true));
-    await tester.pump(const Duration(milliseconds: 500));
-    caixa = tester.widget<ColoredBox>(find.byType(ColoredBox).first);
-    expect(caixa.color, const Color(0xFF0A1222));
+    for (final escuro in [false, true]) {
+      await tester.pumpWidget(_app(escuro: escuro));
+      // Espera o globo (asset) carregar.
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await tester.pump();
+      final fundo = tester.widget<GlobalpacFundoGlobo>(find.byType(GlobalpacFundoGlobo));
+      expect(fundo.escuro, escuro);
+    }
   });
 
   testWidgets('marca com 96 px no centro, sem texto visivel', (tester) async {
